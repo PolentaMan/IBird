@@ -40,7 +40,8 @@
   // Errori del browser e delle promesse
   window.addEventListener("error", (e) => {
     if (e.message) add("ERRORE", `${e.message} (${(e.filename || "").split("/").pop()}:${e.lineno}:${e.colno})`);
-    else if (e.target?.src || e.target?.href) add("AVVISO", `Risorsa non caricata: ${(e.target.src || e.target.href).split("?")[0]}`);
+    // Script e stili dell'app che non si caricano (le foto mancanti offline non sono errori)
+    else if (e.target?.tagName === "SCRIPT" || e.target?.tagName === "LINK") add("AVVISO", `Risorsa non caricata: ${(e.target.src || e.target.href).split("?")[0]}`);
   }, true);
   window.addEventListener("unhandledrejection", (e) => {
     const r = e.reason;

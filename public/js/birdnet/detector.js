@@ -79,7 +79,7 @@ class Detector {
         // From the cache, BirdNET only starts: no "0 of 65 MB" then
         if (!(await isCached(m.v3.model))) this._setStatus({ state: 'loading', part: 'birdnet', loaded: 0, total: m.v3.model.size });
         await catalog.load();
-        await v3.ensure(progress('birdnet', m.v3.model.size));
+        await retryOnMemory(() => v3.ensure(progress('birdnet', m.v3.model.size)), 'BirdNET');
       })();
       const run = this.loading = (async () => {
         await birdnet;
@@ -106,8 +106,14 @@ class Detector {
         await this.birdnetStep?.catch(() => {});
         const m = (await getManifest()).geo;
         const [model, index] = await Promise.all([fetchAsset(m.model), fetchJson(m.index), catalog.load()]);
-        const pool = new OrtPool({ name: 'birdnet-geo', size: 1 });
-        await pool.start(model, { input: m.input, output: m.output, sessionConfig: m.sessionConfig });
+        const pool = await retryOnMemory(async () => {
+          const p = new OrtPool({ name: 'birdnet-geo', size: 1 });
+          try {
+            // Una copia per ogni tentativo: il modello passa al worker e non resta qui
+            await p.start(model.slice(0), { input: m.input, output: m.output, sessionConfig: m.sessionConfig });
+          } catch (err) { p.terminate?.(); throw err; }
+          return p;
+        }, 'Geomodel');
         this.geoPool = pool;
         this.geoIndex = index;
       })();
@@ -361,6 +367,30 @@ class Detector {
   }
 }
 
+/**
+ * AviSound: sui telefoni, passando da una pagina all'altra, la memoria della pagina
+ * precedente a volte non è ancora libera ("Out of memory"). Si riprova dopo una pausa.
+ */
+async function retryOnMemory(fn, what, delays = [800, 2000, 4000]) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); }
+    catch (err) {
+      const msg = String(err?.message || err);
+      if (i >= delays.length || !/memory|backend|did not start|failed to start/i.test(msg)) throw err;
+      console.info(`${what}: memoria non ancora libera, nuovo tentativo tra ${delays[i] / 1000} s`);
+      await new Promise(r => setTimeout(r, delays[i]));
+    }
+  }
+}
+
 const detector = new Detector();
 window.BirdNETDetector = detector;
+
+// AviSound: lasciando la pagina, i modelli liberano subito la memoria per la pagina successiva
+window.addEventListener('pagehide', () => {
+  try { detector.stop(); v3.stop(); detector.geoPool?.terminate?.(); } catch { /* niente */ }
+});
+// Tornando indietro, iOS può mostrare la pagina dalla sua cache senza ricaricarla: i modelli
+// non ci sono più, quindi la si ricarica
+window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 window.dispatchEvent(new Event('birdnetdetector-ready'));

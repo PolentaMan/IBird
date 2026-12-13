@@ -598,6 +598,7 @@
         if (max < 0.02) { status.textContent = `In ${MONTH_NAMES[month]} il modello non la dà presente da nessuna parte.`; last = null; return; }
         status.classList.add("d-none");
       } catch (e) {
+        if (e?.cancelled || /cancel/i.test(e?.message || "")) return;   // pagina lasciata
         console.warn("Mappa dove vive:", e);
         status.textContent = "Mappa non disponibile: apri prima una volta la pagina Ascolta o Esplora, per scaricare il modello.";
       }

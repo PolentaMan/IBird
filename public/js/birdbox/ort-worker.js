@@ -31,6 +31,9 @@ async function init(msg) {
   session = await ort.InferenceSession.create(new Uint8Array(msg.model), {
     executionProviders: ['wasm'],
     graphOptimizationLevel: 'all',
+    // AviSound: meno memoria di riserva (sui telefoni la memoria è il limite, non la velocità)
+    enableCpuMemArena: false,
+    enableMemPattern: false,
     // Session config entries of the model's (manifest), such as the geomodel's
     // session.disable_quant_qdq
     ...(config.sessionConfig && { extra: config.sessionConfig }),
