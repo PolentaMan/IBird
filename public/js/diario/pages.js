@@ -579,39 +579,71 @@
       if (!landRings) landRings = (await (await fetch(`${PREFIX}data/land.json`)).json()).rings;
     } catch { landRings = []; }
 
-    let run = 0;
+    let run = 0, bgRun = 0;
+    const stepGrid = (step, week) => (step === 3 ? cache.get(week) : coarseCache.get(week)) || loadGrid(sci, week, step);
+    const coarseCache = new Map();
+
+    /** Una mappa: dalla memoria, dal telefono, o calcolata (null se interrotta). */
+    async function grid(step, week, stopped) {
+      const mem = step === 3 ? cache : coarseCache;
+      let g = mem.get(week) || loadGrid(sci, week, step);
+      if (g) { mem.set(week, g); return { g, saved: true }; }
+      const d = await detector();
+      if (!d) throw new Error("modello non disponibile");
+      g = await d.rangeGrid(sci, week, step, landMask(step), stopped);
+      if (!g) return null;
+      mem.set(week, g); saveGrid(sci, week, g);
+      return { g, saved: false };
+    }
+
     async function compute() {
-      const mine = ++run;
+      const mine = ++run; bgRun++;   // ferma i calcoli di prima (mese precedente, anticipi)
+      const stopped = () => mine !== run;
       document.getElementById("rangeWhen").textContent = month === now.getMonth() ? `adesso (${MONTH_NAMES[month]})` : MONTH_NAMES[month];
-      const week = month * 4 + 2;
+      const week = month * 4 + 2, t0 = performance.now();
       try {
-        // 1) Già calcolata prima (anche in un'altra visita): subito
-        let grid = cache.get(week) || loadGrid(sci, week);
-        if (!grid) {
-          status.textContent = "Calcolo la mappa…"; status.classList.remove("d-none");
-          const d = await detector();
-          if (!d) throw new Error("modello non disponibile");
-          // 2) Prima una versione grossolana (veloce), poi quella fine
-          const coarse = await d.rangeGrid(sci, week, 6, landMask(6));
-          if (mine !== run) return;
-          if (coarse) { last = coarse; draw(canvas, coarse, points); status.classList.add("d-none"); }
-          grid = await d.rangeGrid(sci, week, 3, landMask(3));
-          if (mine !== run) return;
-          if (grid) saveGrid(sci, week, grid);
-        }
-        if (grid) cache.set(week, grid);
-        if (!grid) { status.textContent = "Questa specie non è nel modello geografico."; return; }
-        last = grid;
-        draw(canvas, grid, points);
-        let max = 0; for (const v of grid.values) max = Math.max(max, v);
-        if (max < 0.02) { status.textContent = `In ${MONTH_NAMES[month]} il modello non la dà presente da nessuna parte.`; last = null; return; }
-        status.classList.add("d-none");
+        let fine = stepGrid(3, week);
+        if (!fine) {
+          const coarse = await grid(6, week, stopped);
+          if (!coarse || stopped()) return;
+          last = coarse.g; draw(canvas, coarse.g, points); status.classList.add("d-none");
+          const tc = performance.now() - t0;
+          const r = await grid(3, week, stopped);
+          if (!r || stopped()) return;
+          fine = r.g;
+          window.AviLog?.add("INFO", `Mappa ${sci}, ${MONTH_NAMES[month]}: anteprima ${(tc / 1000).toFixed(1)} s${coarse.saved ? " (salvata)" : ""}, dettagliata ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+        } else cache.set(week, fine);
+        if (!fine) { status.textContent = "Questa specie non è nel modello geografico."; return; }
+        last = fine;
+        draw(canvas, fine, points);
+        let max = 0; for (const v of fine.values) max = Math.max(max, v);
+        if (max < 0.02) { status.textContent = `In ${MONTH_NAMES[month]} il modello non la dà presente da nessuna parte.`; status.classList.remove("d-none"); last = null; }
+        else status.classList.add("d-none");
+        prefetch(month);
       } catch (e) {
         if (e?.cancelled || /cancel/i.test(e?.message || "")) return;   // pagina lasciata
         console.warn("Mappa dove vive:", e);
         status.textContent = "Mappa non disponibile: apri prima una volta la pagina Ascolta o Esplora, per scaricare il modello.";
+        status.classList.remove("d-none");
       }
     }
+
+    /**
+     * Mentre guardi la mappa, prepara le altre: prima i mesi vicini in dettaglio, poi
+     * l'anteprima di tutto l'anno. Si ferma appena tocchi un mese.
+     */
+    async function prefetch(from) {
+      const mine = ++bgRun, stopped = () => mine !== bgRun;
+      const order = [];
+      for (const dm of [1, -1]) order.push([3, (from + dm + 12) % 12]);
+      for (let i = 2; i <= 6; i++) for (const dm of [i, -i]) order.push([6, (from + dm + 12) % 12]);
+      for (const [step, m] of order) {
+        await new Promise(r => setTimeout(r, 150));   // lascia respirare l'interfaccia
+        if (stopped()) return;
+        try { await grid(step, m * 4 + 2, stopped); } catch { return; }
+      }
+    }
+
     compute();
   }
 

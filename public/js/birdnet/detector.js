@@ -145,7 +145,7 @@ class Detector {
    * (1-48), dal geomodello, su una griglia di `step` gradi. null se la specie non è nel
    * geomodello. { step, lats, lons, values: Float32Array (righe da nord a sud) }
    */
-  async rangeGrid(sci, week, step = 3, mask = null) {
+  async rangeGrid(sci, week, step = 3, mask = null, stopped = () => false) {
     await this.loadGeo();
     const label = catalog.sci.indexOf(sci);
     if (label < 0) return null;
@@ -159,6 +159,7 @@ class Detector {
     const cells = [];
     for (let k = 0; k < n; k++) if (!mask || mask[k]) cells.push(k);
     for (let start = 0; start < cells.length; start += BATCH) {
+      if (stopped()) return null;   // l'utente ha scelto un altro mese: non serve finire
       const m = Math.min(BATCH, cells.length - start), data = new Float32Array(m * 3);
       for (let i = 0; i < m; i++) {
         const k = cells[start + i];
