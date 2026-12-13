@@ -107,9 +107,9 @@
       const id = btn.closest("[data-id]").dataset.id;
       const o = data.obs.find(x => x.id === id);
       let patch;
-      if (btn.dataset.act === "ok") patch = { status: "confirmed", manual: true };
+      if (btn.dataset.act === "ok") patch = { status: "confirmed", manual: true, alts: [] };
       else if (btn.dataset.act === "no") patch = { status: "rejected", manual: true };
-      else patch = { status: "confirmed", manual: true, chosenFrom: o.sci, sci: btn.dataset.sci, name: btn.dataset.name, en: null, credit: null };
+      else patch = { status: "confirmed", manual: true, alts: [], chosenFrom: o.sci, sci: btn.dataset.sci, name: btn.dataset.name, en: null, credit: null };
       await DiarioDB.updateObservation(id, patch);
       Object.assign(o, patch);
       renderAll();
@@ -214,20 +214,44 @@
 
   /* ---------------- impostazioni e backup ---------------- */
 
+  const PRESETS = {
+    sicura:  { autoSave: 0.80, pending: 0.50, text: "Salva da sola solo sopra l'80%. Tra 50% e 80% ti chiede conferma." },
+    normale: { autoSave: 0.70, pending: 0.40, text: "Salva da sola sopra il 70%. Tra 40% e 70% ti chiede conferma." },
+    tante:   { autoSave: 0.60, pending: 0.35, text: "Salva da sola sopra il 60%. Tra 35% e 60% ti chiede conferma: più specie, ma controllale." },
+  };
+
   function initSettings() {
-    const cfg = DiarioDB.settings();
     const a = document.getElementById("autoSaveRange"), p = document.getElementById("pendingRange");
     const av = document.getElementById("autoSaveValue"), pv = document.getElementById("pendingValue");
-    a.value = Math.round(cfg.autoSave * 100); p.value = Math.round(cfg.pending * 100);
-    const show = () => { av.textContent = `${a.value}%`; pv.textContent = `${p.value}%`; };
-    const save = (changed) => {
-      let hi = +a.value, lo = +p.value;
-      if (lo > hi - 5) { if (changed === a) { lo = hi - 5; p.value = lo; } else { hi = lo + 5; a.value = hi; } }
-      DiarioDB.saveSettings({ ...DiarioDB.settings(), autoSave: hi / 100, pending: lo / 100 });
-      show();
+    const text = document.getElementById("presetText");
+    const buttons = document.querySelectorAll("#presetGroup .preset");
+    const show = () => {
+      const cfg = DiarioDB.settings();
+      a.value = Math.round(cfg.autoSave * 100); p.value = Math.round(cfg.pending * 100);
+      av.textContent = `${a.value}%`; pv.textContent = `${p.value}%`;
+      const match = Object.entries(PRESETS).find(([, v]) => Math.abs(v.autoSave - cfg.autoSave) < 0.001 && Math.abs(v.pending - cfg.pending) < 0.001);
+      buttons.forEach(btn => btn.classList.toggle("active", match?.[0] === btn.dataset.preset));
+      text.textContent = match ? match[1].text : `Regolata a mano: salva da sola sopra il ${a.value}%, chiede conferma sopra il ${p.value}%.`;
     };
-    a.oninput = () => save(a); p.oninput = () => save(p);
+    const set = (autoSave, pending) => { DiarioDB.saveSettings({ ...DiarioDB.settings(), autoSave, pending }); show(); };
+    buttons.forEach(btn => btn.onclick = () => { const v = PRESETS[btn.dataset.preset]; set(v.autoSave, v.pending); });
+    const slide = (changed) => {
+      let hi = +a.value, lo = +p.value;
+      if (lo > hi - 5) { if (changed === a) lo = hi - 5; else hi = lo + 5; }
+      set(hi / 100, lo / 100);
+    };
+    a.oninput = () => slide(a); p.oninput = () => slide(p);
     show();
+  }
+
+  async function showStorage() {
+    const el = document.getElementById("storageInfo");
+    if (!el) return;
+    const all = await DiarioDB.exportAll();
+    const kb = new Blob([JSON.stringify(all)]).size / 1024;
+    const species = new Set(all.observations.filter(o => o.status === "confirmed").map(o => o.sci)).size;
+    const days = new Set(all.observations.filter(o => o.status === "confirmed").map(o => o.day)).size;
+    el.innerHTML = `<i class="bi bi-hdd me-1"></i>Il tuo diario: ${days} ${days === 1 ? "giorno" : "giorni"} di uscite, ${species} specie, occupa ${kb < 10 ? kb.toFixed(1) : Math.round(kb)} KB.`;
   }
 
   function download(name, text, type) {
@@ -241,9 +265,11 @@
   function initBackup() {
     const msg = document.getElementById("backupMsg");
     const stamp = () => DiarioDB.dayKey(new Date());
+    showStorage();
     document.getElementById("exportJson").onclick = async () => {
       const all = await DiarioDB.exportAll();
-      download(`diario-canti-backup-${stamp()}.json`, JSON.stringify(all, null, 1), "application/json");
+      download(`diario-canti-copia-${stamp()}.json`, JSON.stringify(all), "application/json");
+      msg.textContent = "Copia salvata. Su iPhone la trovi nell'app File, nella cartella Download: tienila anche su iCloud Drive.";
     };
     document.getElementById("exportCsv").onclick = async () => {
       await load();
@@ -262,8 +288,8 @@
       if (!file) return;
       try {
         const res = await DiarioDB.importAll(JSON.parse(await file.text()));
-        msg.textContent = `Backup ripristinato: ${res.sessions} uscite, ${res.observations} osservazioni.`;
-        await load(); renderAll();
+        msg.textContent = `Copia recuperata: ${res.sessions} uscite, ${res.observations} specie trovate.`;
+        await load(); renderAll(); showStorage();
       } catch (err) {
         msg.textContent = `Non sono riuscito a leggere il file: ${err.message}`;
       }

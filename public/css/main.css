@@ -244,3 +244,18 @@ body.drawer-open .record-btn {
 .storia-pend { font-size: .7rem; color: #b26a00; font-weight: 600; }
 .place-coords { font-size: .75rem; color: #9aa0a5; }
 #detectionsList .card-title::first-letter { text-transform: uppercase; }
+
+/* Impostazioni a tendina */
+.impostazioni { background: #f6f7f5; border-radius: 14px; }
+.impostazioni > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; padding: .9rem 1rem; font-weight: 600; cursor: pointer; }
+.impostazioni > summary::-webkit-details-marker { display: none; }
+.impostazioni .chev { transition: transform .2s; color: #8a8f94; }
+.impostazioni[open] .chev { transform: rotate(180deg); }
+.impostazioni-body { padding: 0 1rem 1rem; }
+.preset-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.preset { border: 1.5px solid #d6dcd6; background: #fff; border-radius: 10px; padding: .5rem .25rem; display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
+.preset strong { font-size: .9rem; }
+.preset span { font-size: .72rem; color: #8a8f94; }
+.preset.active { border-color: var(--dc-green-2); background: #e7f2ea; }
+.preset.active span { color: var(--dc-green-2); }
+.avanzate summary { color: #6c757d; }

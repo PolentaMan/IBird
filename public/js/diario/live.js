@@ -66,10 +66,10 @@
         day: DiarioDB.dayKey(start),
         time: sp.first,
         sci: sp.sci, name: sp.name, en: sp.en,
-        best: sp.best, windows: sp.windows,
-        geoscore: sp.geoscore ?? null,
+        best: Math.round(sp.best * 1000) / 1000, windows: sp.windows,
+        geoscore: sp.geoscore == null ? null : Math.round(sp.geoscore * 1000) / 1000,
         credit: sp.credit,
-        status, alts,
+        status, alts: status === "confirmed" ? [] : alts.map(a => ({ ...a, score: Math.round(a.score * 1000) / 1000 })),
         lat: session.lat ?? null, lon: session.lon ?? null,
       });
     }

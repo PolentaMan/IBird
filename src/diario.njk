@@ -36,30 +36,51 @@ leaflet: false
   </section>
 
   <section class="mb-5">
-    <h2 class="h5 mb-2"><i class="bi bi-gear me-1" aria-hidden="true"></i>Impostazioni e backup</h2>
+    <details class="impostazioni" id="impostazioni">
+      <summary>
+        <span><i class="bi bi-gear me-2" aria-hidden="true"></i>Impostazioni e backup</span>
+        <i class="bi bi-chevron-down chev" aria-hidden="true"></i>
+      </summary>
+      <div class="impostazioni-body">
 
-    <div class="p-3 bg-light rounded-3 mb-3">
-      <div class="d-flex justify-content-between">
-        <label for="autoSaveRange" class="form-label mb-0">Salva direttamente da</label>
-        <span class="small fw-semibold" id="autoSaveValue">70%</span>
-      </div>
-      <input type="range" class="form-range" id="autoSaveRange" min="50" max="95" step="5">
-      <div class="d-flex justify-content-between mt-2">
-        <label for="pendingRange" class="form-label mb-0">"Da confermare" da</label>
-        <span class="small fw-semibold" id="pendingValue">40%</span>
-      </div>
-      <input type="range" class="form-range" id="pendingRange" min="35" max="90" step="5">
-      <div class="form-text small">Sotto la seconda soglia il riconoscimento viene ignorato. Una specie rara per la zona e il periodo finisce sempre tra quelle da confermare, e per il salvataggio diretto deve essere sentita almeno 2 volte nella stessa uscita. I punteggi di BirdNET non sono probabilità esatte: tienile come indicazione.</div>
-    </div>
+        <div class="fw-semibold mb-1">Quanto deve essere sicura l'app prima di salvare?</div>
+        <div class="preset-group mb-2" role="radiogroup" id="presetGroup">
+          <button type="button" class="preset" data-preset="sicura"><strong>Più sicura</strong><span>meno errori</span></button>
+          <button type="button" class="preset" data-preset="normale"><strong>Normale</strong><span>consigliata</span></button>
+          <button type="button" class="preset" data-preset="tante"><strong>Più specie</strong><span>da controllare</span></button>
+        </div>
+        <div class="small text-muted mb-1" id="presetText"></div>
+        <details class="mt-2 avanzate">
+          <summary class="small">Regola a mano</summary>
+          <div class="pt-2">
+            <div class="d-flex justify-content-between">
+              <label for="autoSaveRange" class="form-label mb-0 small">Salva da sola sopra</label>
+              <span class="small fw-semibold" id="autoSaveValue">70%</span>
+            </div>
+            <input type="range" class="form-range" id="autoSaveRange" min="50" max="95" step="5">
+            <div class="d-flex justify-content-between mt-1">
+              <label for="pendingRange" class="form-label mb-0 small">Chiede conferma sopra</label>
+              <span class="small fw-semibold" id="pendingValue">40%</span>
+            </div>
+            <input type="range" class="form-range" id="pendingRange" min="35" max="90" step="5">
+          </div>
+        </details>
 
-    <div class="d-flex flex-wrap gap-2">
-      <button class="btn btn-outline-primary btn-sm" id="exportJson"><i class="bi bi-download me-1"></i>Backup completo</button>
-      <button class="btn btn-outline-primary btn-sm" id="exportCsv"><i class="bi bi-filetype-csv me-1"></i>Esporta CSV</button>
-      <label class="btn btn-outline-secondary btn-sm mb-0"><i class="bi bi-upload me-1"></i>Ripristina backup
-        <input type="file" id="importJson" accept="application/json,.json" hidden>
-      </label>
-    </div>
-    <div class="form-text small mt-2" id="backupMsg">I dati restano solo su questo telefono, dentro il browser. Fai un backup ogni tanto: se cancelli i dati del browser, il diario si perde.</div>
+        <hr class="my-3 opacity-25">
+
+        <div class="fw-semibold mb-1">Copia del diario</div>
+        <p class="small text-muted mb-2">Il diario è salvato su questo telefono e resta lì nel tempo. Una copia ogni tanto ti protegge se cambi telefono o cancelli i dati di Safari.</p>
+        <div class="d-grid gap-2">
+          <button class="btn btn-success" id="exportJson"><i class="bi bi-download me-2"></i>Salva una copia</button>
+          <label class="btn btn-outline-secondary mb-0"><i class="bi bi-upload me-2"></i>Recupera da una copia
+            <input type="file" id="importJson" accept="application/json,.json" hidden>
+          </label>
+          <button class="btn btn-link btn-sm text-decoration-none" id="exportCsv"><i class="bi bi-table me-1"></i>Esporta tabella per Excel</button>
+        </div>
+        <div class="small mt-2" id="backupMsg"></div>
+        <div class="small text-muted mt-2" id="storageInfo"></div>
+      </div>
+    </details>
   </section>
 </div>
 
