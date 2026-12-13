@@ -13,7 +13,12 @@ leaflet: false
     <div id="pendingList" class="d-grid gap-2"></div>
   </section>
 
-  <section class="mb-4">
+  <div class="diario-tabs mb-3" role="tablist" aria-label="Sezioni del diario">
+    <button type="button" role="tab" data-tab="calendario" id="tabBtnCalendario"><i class="bi bi-calendar3 me-1" aria-hidden="true"></i>Calendario</button>
+    <button type="button" role="tab" data-tab="specie" id="tabBtnSpecie"><i class="bi bi-feather me-1" aria-hidden="true"></i>Specie avvistate <span class="tab-count" id="tabSpeciesCount"></span></button>
+  </div>
+
+  <section class="mb-4 diario-pane" id="paneCalendario" role="tabpanel">
     <div class="d-flex align-items-center justify-content-between mb-2">
       <button class="btn btn-link text-secondary p-1" id="calPrev" aria-label="Mese precedente"><i class="bi bi-chevron-left fs-5"></i></button>
       <h2 class="h5 mb-0 text-capitalize" id="calTitle">—</h2>
@@ -26,12 +31,18 @@ leaflet: false
     <div id="dayDetail" class="mt-3"></div>
   </section>
 
-  <section class="mb-4">
+  <section class="mb-4 diario-pane d-none" id="paneSpecie" role="tabpanel">
     <div class="d-flex justify-content-between align-items-baseline mb-2">
-      <h2 class="h5 mb-0"><i class="bi bi-feather me-1" aria-hidden="true"></i>Le mie specie</h2>
+      <h2 class="h5 mb-0">Specie avvistate</h2>
       <span class="small text-muted" id="speciesCount"></span>
     </div>
     <input type="search" class="form-control form-control-sm mb-2" id="speciesFilter" placeholder="Cerca una specie…" aria-label="Cerca una specie">
+    <div class="sort-chips mb-2" id="speciesSort" role="radiogroup" aria-label="Ordina">
+      <button type="button" data-sort="recenti">Recenti</button>
+      <button type="button" data-sort="nome">A–Z</button>
+      <button type="button" data-sort="giorni">Più viste</button>
+      <button type="button" data-sort="prime">Prima volta</button>
+    </div>
     <div id="speciesList" class="list-group list-group-flush"></div>
   </section>
 

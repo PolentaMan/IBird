@@ -427,3 +427,13 @@ body:not(.listening) .listen-only { display: none !important; }
 .hero-name { font-size: 1.4rem; }
 .hero-sci { font-size: .82rem; }
 .hero-kicker { font-size: .66rem; }
+
+/* Diario: schede Calendario / Specie avvistate */
+.diario-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #eef1ee; border-radius: 12px; padding: 4px; }
+.diario-tabs button { border: 0; background: none; border-radius: 9px; padding: .5rem .25rem; font-size: .9rem; font-weight: 600; color: #6c757d; }
+.diario-tabs button.active { background: #fff; color: var(--dc-green); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.diario-tabs .tab-count { display: inline-block; min-width: 1.4em; font-size: .75rem; background: var(--dc-green-2); color: #fff; border-radius: 999px; padding: 0 .4em; margin-left: .2rem; }
+.diario-tabs .tab-count:empty { display: none; }
+.sort-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.sort-chips button { border: 0; background: #eef1ee; border-radius: 999px; font-size: .8rem; padding: .25rem .75rem; color: #6c757d; }
+.sort-chips button.active { background: var(--dc-green-2); color: #fff; font-weight: 600; }

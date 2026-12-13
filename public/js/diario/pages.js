@@ -60,6 +60,7 @@
     document.getElementById("calPrev").onclick = () => { month.setMonth(month.getMonth() - 1); renderCalendar(); };
     document.getElementById("calNext").onclick = () => { month.setMonth(month.getMonth() + 1); renderCalendar(); };
     document.getElementById("speciesFilter").oninput = renderSpecies;
+    initTabs();
     renderAll();
     initSettings();
     document.getElementById("clipsZip").onclick = exportClipsZip;
@@ -280,6 +281,34 @@
     });
   }
 
+  /* ---------------- schede: calendario / specie avvistate ---------------- */
+
+  let speciesSort = (() => { try { return localStorage.getItem("diario_species_sort") || "recenti"; } catch { return "recenti"; } })();
+
+  function initTabs() {
+    const pick = (tab) => {
+      for (const [t, pane, btn] of [["calendario", "paneCalendario", "tabBtnCalendario"], ["specie", "paneSpecie", "tabBtnSpecie"]]) {
+        document.getElementById(pane).classList.toggle("d-none", t !== tab);
+        const b = document.getElementById(btn);
+        b.classList.toggle("active", t === tab);
+        b.setAttribute("aria-selected", String(t === tab));
+      }
+      try { localStorage.setItem("diario_tab", tab); } catch { /* niente */ }
+    };
+    document.querySelector(".diario-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) pick(b.dataset.tab); });
+    let start = "calendario";
+    try { start = localStorage.getItem("diario_tab") || start; } catch { /* niente */ }
+    if (location.hash === "#specie") start = "specie";
+    if (location.hash === "#calendario") start = "calendario";
+    pick(start);
+    document.getElementById("speciesSort").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-sort]"); if (!b) return;
+      speciesSort = b.dataset.sort;
+      try { localStorage.setItem("diario_species_sort", speciesSort); } catch { /* niente */ }
+      renderSpecies();
+    });
+  }
+
   /* ---------------- le mie specie ---------------- */
 
   function speciesSummary(obs) {
@@ -297,8 +326,18 @@
 
   function renderSpecies() {
     const q = document.getElementById("speciesFilter").value.trim().toLowerCase();
-    const all = speciesSummary(data.obs).sort((a, b) => b.last.localeCompare(a.last) || a.name.localeCompare(b.name, "it"));
-    document.getElementById("speciesCount").textContent = all.length ? `${all.length} ${all.length === 1 ? "specie" : "specie"}` : "";
+    const byName = (a, b) => (a.name || a.sci).localeCompare(b.name || b.sci, "it");
+    const order = {
+      recenti: (a, b) => b.last.localeCompare(a.last) || byName(a, b),
+      nome: byName,
+      giorni: (a, b) => b.days.size - a.days.size || byName(a, b),
+      prime: (a, b) => b.first.localeCompare(a.first) || byName(a, b),
+    };
+    const all = speciesSummary(data.obs).sort(order[speciesSort] || order.recenti);
+    document.getElementById("speciesCount").textContent = all.length ? `${all.length} specie` : "";
+    document.getElementById("tabSpeciesCount").textContent = all.length ? all.length : "";
+    document.querySelectorAll("#speciesSort [data-sort]").forEach(b => b.classList.toggle("active", b.dataset.sort === speciesSort));
+    const sub = (s) => speciesSort === "prime" ? `dal ${fmtShort.format(dayDate(s.first))}` : fmtShort.format(dayDate(s.last));
     const list = all.filter(s => !q || s.name.toLowerCase().includes(q) || s.sci.toLowerCase().includes(q));
     const box = document.getElementById("speciesList");
     if (!all.length) {
@@ -314,7 +353,7 @@
         </div>
         <div class="text-end small text-muted flex-shrink-0">
           <div>${s.days.size} ${s.days.size === 1 ? "giorno" : "giorni"}</div>
-          <div>${fmtShort.format(dayDate(s.last))}</div>
+          <div>${sub(s)}</div>
         </div>
       </a>`).join("") || `<p class="small text-muted py-2">Nessuna specie trovata.</p>`;
   }
