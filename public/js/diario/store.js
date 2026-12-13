@@ -152,6 +152,7 @@
     minWindows: 2,       // finestre (secondi di ascolto) necessarie per il salvataggio automatico
     rareGeo: 0.01,       // specie rara per la zona e il periodo (geomodello): sempre da confermare
     clips: null,         // registrazioni da tenere: null = non ancora chiesto, "none", "uncertain", "all"
+    research: false,     // modalità ricercatori: registrazioni, esportazioni per lo studio, ascolto Pro
   };
   DiarioDB.settings = () => {
     try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") }; }
@@ -161,6 +162,9 @@
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch { /* storage non disponibile */ }
   };
   DiarioDB.DEFAULTS = DEFAULTS;
+  /** Le parti per i ricercatori si vedono solo con la modalità attiva (classe sul body). */
+  DiarioDB.research = () => !!DiarioDB.settings().research;
+  document.addEventListener("DOMContentLoaded", () => document.body.classList.toggle("research-on", DiarioDB.research()));
 
   /* ---------------- utilità comuni alle pagine ---------------- */
 

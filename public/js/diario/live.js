@@ -104,7 +104,7 @@
 
   /** Le registrazioni da tenere: solo quelle incerte, o di tutte le specie (impostazione). */
   async function saveClips(obs, cfg) {
-    if (cfg.clips !== "uncertain" && cfg.clips !== "all") return;
+    if (!cfg.research || (cfg.clips !== "uncertain" && cfg.clips !== "all")) return;
     const version = (document.getElementById("appVersionText")?.textContent || "").replace(/^\S+\s*/, "");
     for (const o of obs) {
       const sp = species.get(o.sci) || [...species.values()].find(x => `${session.id}|${x.sci}` === o.id);
@@ -155,7 +155,7 @@
 
   function onWindow(detections, candidates, clip) {
     if (!session) return;
-    const keepClips = DiarioDB.settings().clips;
+    const keepClips = DiarioDB.research() ? DiarioDB.settings().clips : "none";
     const cfg = DiarioDB.settings();
     const nowIso = new Date().toISOString();
     const animals = detections.filter(d => !d.isSound && d.scientificName);
@@ -226,7 +226,7 @@
   /** La prima volta: chiede se tenere pochi secondi dei versi incerti. */
   function askClipsOnce() {
     const el = document.getElementById("clipsPrompt");
-    if (!el || DiarioDB.settings().clips != null) return;
+    if (!el || !DiarioDB.research() || DiarioDB.settings().clips != null) return;
     el.classList.remove("d-none");
     el.innerHTML = `<div class="fw-semibold mb-1"><i class="bi bi-mic me-1"></i>Tenere i versi incerti?</div>
       <div class="small mb-2">Quando l'app non è sicura, può tenere <strong>pochi secondi</strong> di quel verso: li riascolti prima di confermare e, se vuoi, li salvi o li esporti per la ricerca. Restano solo sul telefono finché non decidi tu. Lo puoi cambiare nel Diario.</div>

@@ -81,6 +81,7 @@
   function freeUrls() { while (urls.length) URL.revokeObjectURL(urls.pop()); }
 
   async function attachPendingAudio(box) {
+    if (!DiarioDB.research()) return;
     for (const el of box.querySelectorAll(".pending-audio")) {
       const c = await DiarioDB.clip(el.dataset.clip).catch(() => null);
       if (!c) continue;
@@ -364,6 +365,14 @@
       showClips(); renderClips();
     });
     showClips();
+
+    const rt = document.getElementById("researchToggle");
+    rt.checked = DiarioDB.research();
+    rt.onchange = () => {
+      DiarioDB.saveSettings({ ...DiarioDB.settings(), research: rt.checked, clips: rt.checked ? (DiarioDB.settings().clips || "uncertain") : DiarioDB.settings().clips });
+      document.body.classList.toggle("research-on", rt.checked);
+      showClips(); renderAll();
+    };
   }
 
   async function showStorage() {
