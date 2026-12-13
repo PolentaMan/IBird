@@ -1,6 +1,6 @@
 {
-  "name": "IBird",
-  "short_name": "IBird",
+  "name": "AviSound",
+  "short_name": "AviSound",
   "description": "Riconosce gli uccelli dal canto e tiene il diario delle tue uscite.",
   "lang": "it",
   "start_url": "./",

@@ -1,5 +1,5 @@
 /**
- * IBird – pagine "Diario" (calendario, da confermare, specie, backup)
+ * AviSound – pagine "Diario" (calendario, da confermare, specie, backup)
  * e "Scheda specie" (descrizione Wikipedia, mappa dei miei punti, mappa mondiale GBIF).
  * Classic script: window.DiarioPages.
  */
@@ -268,7 +268,7 @@
     showStorage();
     document.getElementById("exportJson").onclick = async () => {
       const all = await DiarioDB.exportAll();
-      download(`ibird-copia-${stamp()}.json`, JSON.stringify(all), "application/json");
+      download(`avisound-copia-${stamp()}.json`, JSON.stringify(all), "application/json");
       msg.textContent = "Copia salvata. Su iPhone la trovi nell'app File, nella cartella Download: tienila anche su iCloud Drive.";
     };
     document.getElementById("exportCsv").onclick = async () => {
@@ -281,7 +281,7 @@
         rows.push([o.day, s.start ? fmtTime.format(new Date(s.start)) : "", s.end ? fmtTime.format(new Date(s.end)) : "",
           o.name, o.sci, (o.best * 100).toFixed(0), o.status === "confirmed" ? "confermata" : "da confermare", s.place || "", o.lat ?? "", o.lon ?? ""]);
       });
-      download(`ibird-${stamp()}.csv`, "﻿" + rows.map(r => r.map(q).join(";")).join("\r\n"), "text/csv");
+      download(`avisound-${stamp()}.csv`, "﻿" + rows.map(r => r.map(q).join(";")).join("\r\n"), "text/csv");
     };
     document.getElementById("importJson").onchange = async (e) => {
       const file = e.target.files[0];
@@ -307,7 +307,7 @@
     const obs = (await DiarioDB.observationsBySpecies(sci)).filter(o => o.status === "confirmed");
     const sessions = new Map((await DiarioDB.allSessions()).map(s => [s.id, s]));
     const name = cap(obs.slice().sort((a, b) => b.day.localeCompare(a.day))[0]?.name || new URLSearchParams(location.search).get("n")) || sci;
-    document.title = `${name} – IBird`;
+    document.title = `${name} – AviSound`;
     document.getElementById("spName").textContent = name;
     document.getElementById("spSci").textContent = sci;
     const img = document.getElementById("spPhoto");

@@ -1,5 +1,5 @@
 /**
- * IBird – archivio locale (IndexedDB).
+ * AviSound – archivio locale (IndexedDB).
  *
  * Due tabelle:
  *   sessions      { id, start, end, lat, lon, accuracy }
@@ -103,7 +103,7 @@
     /** Backup: tutto in un oggetto JSON. */
     async exportAll() {
       const [sessions, observations] = await Promise.all([this.allSessions(), this.allObservations()]);
-      return { app: "IBird", format: 1, exported: new Date().toISOString(), sessions, observations };
+      return { app: "AviSound", format: 1, exported: new Date().toISOString(), sessions, observations };
     },
 
     /** Ripristino: unisce il backup ai dati presenti (stessi id: vince il backup). */

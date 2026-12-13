@@ -1,5 +1,5 @@
 /**
- * IBird - Service Worker (from BirdNET-Team's Real Time PWA, MIT)
+ * AviSound - Service Worker (from BirdNET-Team's Real Time PWA, MIT)
  * Handles offline caching of app assets, model files, and species images.
  * Implements different caching strategies based on resource type.
  */
@@ -8,7 +8,7 @@
    1. CONFIGURATION & VERSIONING
    ========================================================================== */
 
-const APP_VERSION = "v1.3.0";   // Increment on app code changes
+const APP_VERSION = "v1.4.0";   // Increment on app code changes
 const ORT_VERSION = "1.30.0";    // onnxruntime-web, which runs the models (package.json)
 
 const APP_CACHE_NAME = `birdnet-app-${APP_VERSION}`;

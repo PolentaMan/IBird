@@ -208,7 +208,7 @@ body.drawer-open .record-btn {
 .photo-credit a { color: inherit; }
 
 /* ==========================================================================
-   IBird
+   AviSound
    ========================================================================== */
 :root { --dc-green: #1d3a2a; --dc-green-2: #2f7d4f; --dc-cream: #f5eed6; --dc-amber: #eeb85a; }
 .app-header { background: var(--dc-green); }

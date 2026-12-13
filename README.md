@@ -1,4 +1,4 @@
-# IBird
+# AviSound
 
 Web app per il telefono che riconosce gli uccelli dal canto e **tiene da sola il diario delle uscite**:
 data, ora, posizione e specie trovate, senza salvare l'audio.

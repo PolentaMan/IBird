@@ -1,5 +1,5 @@
 /**
- * IBird – registrazione automatica delle specie durante l'ascolto.
+ * AviSound – registrazione automatica delle specie durante l'ascolto.
  *
  * app.js chiama:
  *   Diario.start(getPosition)  quando l'ascolto parte
