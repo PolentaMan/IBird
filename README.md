@@ -30,3 +30,4 @@ In locale: `npm install` e poi `PATH_PREFIX=/diario-canti/ npm run serve` (al pr
 ## Da fare (idee)
 
 - **Riconoscimento da foto**: carichi una foto (anche dalla Sony) e l'app propone la specie, con il modello aperto BioCLIP (MIT) filtrato per zona e periodo; data e luogo letti dalla foto. Da fare più avanti.
+- **Curiosità per specie**: da documenti forniti dall'utente, riscritte con parole nostre e con la fonte, in `public/data/curiosita.json` (`{"Nome scientifico": [{"text": "...", "source": "..."}]}`).

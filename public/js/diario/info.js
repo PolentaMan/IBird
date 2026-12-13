@@ -64,7 +64,7 @@
   const DESC = { it: ["Descrizione", "Morfologia", "Caratteristiche"], en: ["Description", "Appearance", "Identification"] };
 
   async function description(sci) {
-    const key = `diario_wiki_${sci}`;
+    const key = `diario_wiki2_${sci}`;
     const cached = cacheGet(key);
     if (cached) return cached;
     for (const lang of ["it", "en"]) {
@@ -77,11 +77,51 @@
       let kind = "descrizione";
       if (!blocks.length) { blocks = toBlocks(s.intro); kind = "introduzione"; }
       if (!blocks.length) continue;
-      const res = { lang, title: page.title, url: page.url, kind, blocks };
+      const res = { lang, title: page.title, url: page.url, kind, blocks, sex: sexInfo(page.text, lang) };
       cacheSet(key, res);
       return res;
     }
     return null;
+  }
+
+  /**
+   * Maschio e femmina dal testo della voce: le frasi che ne parlano e se dicono che i
+   * sessi sono simili. { kind: "different" | "similar" | "unknown", sentences: [...] }
+   */
+  function sexInfo(text, lang) {
+    const sentences = text.replace(/\n+/g, " ").split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý])/);
+    const about = lang === "it" ? /\b(maschi[oe]?|femmin[ae]|dimorfismo|sessi)\b/i : /\b(males?|females?|dimorphi\w*|sexes)\b/i;
+    const similar = lang === "it"
+      ? /(sessi|maschi(o)? e (la )?femmin[ae])[^.]{0,80}\b(simili|uguali|identic[ie]|indistinguibili|non distinguibili|si somigliano)\b|(dimorfismo sessuale)[^.]{0,40}\b(assente|scarso|poco (evidente|marcato)|lieve|non (è )?(evidente|marcato|presente))\b|\b(privo|priva|assenza) di dimorfismo|\bnon (presenta|mostra) dimorfismo/i
+      : /(sexes|male and female)[^.]{0,80}\b(alike|similar|identical|indistinguishable)\b|\b(no|little|slight) (obvious )?sexual dimorphism|\bmonomorphic\b/i;
+    const hits = sentences.filter(s => about.test(s) && s.length < 400).slice(0, 5);
+    const kind = similar.test(text) ? "similar" : hits.length ? "different" : "unknown";
+    return { kind, sentences: kind === "similar" ? hits.filter(s => similar.test(s)).slice(0, 2) : hits };
+  }
+
+  /** Una foto da Wikimedia Commons il cui titolo contiene la specie e "male"/"female". */
+  async function sexPhoto(sci, sex) {
+    const key = `diario_sexphoto_${sex}_${sci}`;
+    const cached = cacheGet(key);
+    if (cached) return cached.url ? cached : null;
+    const q = `intitle:"${sci}" intitle:${sex}${sex === "male" ? " -intitle:female" : ""} -intitle:juvenile -intitle:egg -intitle:map`;
+    const url = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=6"
+      + `&gsrsearch=${encodeURIComponent(q)}&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=480`;
+    let res = {};
+    try {
+      const r = await fetch(url);
+      if (r.ok) {
+        const pages = Object.values((await r.json()).query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
+        const p = pages.find(x => /image\/(jpeg|png|webp)/.test(x.imageinfo?.[0]?.mime || ""));
+        if (p) {
+          const ii = p.imageinfo[0], m = ii.extmetadata || {};
+          const strip = (h) => String(h || "").replace(/<[^>]+>/g, "").trim();
+          res = { url: ii.thumburl || ii.url, page: ii.descriptionurl, author: strip(m.Artist?.value).slice(0, 80), license: strip(m.LicenseShortName?.value) };
+        }
+      }
+    } catch { return null; }
+    cacheSet(key, res);
+    return res.url ? res : null;
   }
 
   async function gbifKey(sci) {
@@ -127,5 +167,5 @@
     return run.catch(() => null);
   }
 
-  window.DiarioInfo = { description, gbifKey, placeName };
+  window.DiarioInfo = { description, gbifKey, placeName, sexPhoto, sexInfo };
 })();

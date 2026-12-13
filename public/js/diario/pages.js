@@ -456,6 +456,8 @@
 
     fillPlaces([...new Set(obs.map(o => sessions.get(o.sessionId)).filter(Boolean))]);
     myMap(obs, sessions);
+    rangeMap(sci, obs);
+    curiosities(sci);
     worldMap(sci);
     description(sci);
     DiarioInfo.gbifKey(sci).then(k => {
@@ -500,11 +502,179 @@
     const box = document.getElementById("spDesc");
     let d = null;
     try { d = await DiarioInfo.description(sci); } catch { d = null; }
-    if (!d) { box.innerHTML = `<p class="small text-muted">Descrizione non disponibile (serve la connessione la prima volta che apri la scheda).</p>`; return; }
+    if (!d) { box.innerHTML = `<p class="small text-muted">Descrizione non disponibile (serve la connessione la prima volta che apri la scheda).</p>`; document.getElementById("sexSection").classList.add("d-none"); return; }
     const body = d.blocks.map(b => (b.h ? `<h3 class="h6 mt-3 mb-1">${esc(b.h)}</h3>` : `<p>${esc(b.p)}</p>`)).join("");
     const note = d.lang === "en" ? " (voce in inglese: quella italiana non c'è o non ha una descrizione)" : "";
     const kind = d.kind === "introduzione" ? "Introduzione della voce" : "Sezione «Descrizione» della voce";
+    renderSex(sci, d);
     box.innerHTML = body + `<p class="small text-muted mt-2 mb-0">${kind} <a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.title)}</a> di Wikipedia${note}. Testo disponibile secondo la licenza <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.it" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>`;
+  }
+
+  /* ---------------- maschio e femmina ---------------- */
+
+  async function renderSex(sci, d) {
+    const box = document.getElementById("spSex");
+    const sex = d.sex || { kind: "unknown", sentences: [] };
+    const src = `<p class="small text-muted mt-2 mb-0">Dal testo di <a href="${esc(d.url)}" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA 4.0).</p>`;
+    if (sex.kind !== "different") {
+      box.innerHTML = `<div class="sex-badge"><i class="bi bi-gender-ambiguous me-1"></i>Maschio e femmina sono quasi identici</div>`
+        + (sex.sentences.length ? sex.sentences.map(s => `<p class="mb-1">${esc(s)}</p>`).join("") + src
+          : `<p class="small text-muted mb-0">La descrizione non riporta differenze evidenti tra i sessi.</p>`);
+      return;
+    }
+    box.innerHTML = `<div class="sex-badge"><i class="bi bi-gender-male me-1"></i><i class="bi bi-gender-female me-1"></i>Maschio e femmina sono diversi</div>
+      <div class="sex-grid" id="sexPhotos"></div>` + sex.sentences.map(s => `<p class="mb-1">${esc(s)}</p>`).join("") + src;
+    const [m, f] = await Promise.all([DiarioInfo.sexPhoto(sci, "male"), DiarioInfo.sexPhoto(sci, "female")]);
+    const fig = (p, label) => p ? `<figure><a href="${esc(p.page)}" target="_blank" rel="noopener"><img src="${esc(p.url)}" alt="${label}" loading="lazy"></a>
+      <figcaption><strong>${label}</strong> · ${esc(p.author || "autore sconosciuto")}${p.license ? `, ${esc(p.license)}` : ""}</figcaption></figure>` : "";
+    const grid = document.getElementById("sexPhotos");
+    if (m && f) grid.innerHTML = fig(m, "Maschio") + fig(f, "Femmina");
+    else grid.remove();   // senza tutte e due le foto, meglio nessun confronto
+  }
+
+  /* ---------------- curiosità (dai tuoi documenti, scritte in parole nostre) ---------------- */
+
+  async function curiosities(sci) {
+    try {
+      const r = await fetch(`${PREFIX}data/curiosita.json`);
+      if (!r.ok) return;
+      const all = await r.json();
+      const list = all[sci];
+      if (!list?.length) return;
+      document.getElementById("curSection").classList.remove("d-none");
+      document.getElementById("spCur").innerHTML = list.map(c => `<div class="cur-item"><div>${esc(c.text)}</div>${c.source ? `<div class="small text-muted mt-1">Fonte: ${esc(c.source)}</div>` : ""}</div>`).join("");
+    } catch { /* nessuna curiosità */ }
+  }
+
+  /* ---------------- "Dove vive": areale dal geomodello ---------------- */
+
+  const MONTHS = ["G", "F", "M", "A", "M", "G", "L", "A", "S", "O", "N", "D"];
+  const MONTH_NAMES = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+  let landRings = null;
+
+  async function rangeMap(sci, obs) {
+    const canvas = document.getElementById("rangeMap");
+    const wrap = document.getElementById("rangeWrap");
+    const status = document.getElementById("rangeStatus");
+    const chips = document.getElementById("monthChips");
+    const points = obs.filter(o => o.lat != null).map(o => [o.lat, o.lon]);
+    const now = new Date();
+    let month = now.getMonth();
+    const cache = new Map();
+    let last = null;
+
+    const detector = () => new Promise((resolve) => {
+      if (window.BirdNETDetector) return resolve(window.BirdNETDetector);
+      window.addEventListener("birdnetdetector-ready", () => resolve(window.BirdNETDetector), { once: true });
+      setTimeout(() => resolve(window.BirdNETDetector || null), 20000);
+    });
+
+    chips.innerHTML = MONTHS.map((m, i) => `<button type="button" data-m="${i}" aria-label="${MONTH_NAMES[i]}">${m}</button>`).join("");
+    const markChips = () => chips.querySelectorAll("button").forEach(b => b.classList.toggle("active", +b.dataset.m === month));
+    chips.querySelectorAll("button").forEach(b => b.onclick = () => { month = +b.dataset.m; markChips(); compute(); });
+    wrap.onclick = () => { wrap.classList.toggle("big"); if (last) draw(canvas, last, points); };
+    markChips();
+
+    try {
+      if (!landRings) landRings = (await (await fetch(`${PREFIX}data/land.json`)).json()).rings;
+    } catch { landRings = []; }
+
+    async function compute() {
+      document.getElementById("rangeWhen").textContent = month === now.getMonth() ? `adesso (${MONTH_NAMES[month]})` : MONTH_NAMES[month];
+      status.textContent = "Calcolo la mappa…"; status.classList.remove("d-none");
+      const week = month * 4 + 2;
+      try {
+        let grid = cache.get(week);
+        if (!grid) {
+          const d = await detector();
+          if (!d) throw new Error("modello non disponibile");
+          grid = await d.rangeGrid(sci, week, 3);
+          cache.set(week, grid);
+        }
+        if (!grid) { status.textContent = "Questa specie non è nel modello geografico."; return; }
+        last = grid;
+        draw(canvas, grid, points);
+        let max = 0; for (const v of grid.values) max = Math.max(max, v);
+        if (max < 0.02) { status.textContent = `In ${MONTH_NAMES[month]} il modello non la dà presente da nessuna parte.`; last = null; return; }
+        status.classList.add("d-none");
+      } catch (e) {
+        console.warn("Mappa dove vive:", e);
+        status.textContent = "Mappa non disponibile: apri prima una volta la pagina Ascolta o Esplora, per scaricare il modello.";
+      }
+    }
+    compute();
+  }
+
+  function draw(canvas, grid, points) {
+    const dpr = window.devicePixelRatio || 1;
+    const W = canvas.clientWidth, H = canvas.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    // Riquadro: dove la specie è più probabile, con margine; tutto il mondo se è ovunque
+    let x0 = 180, x1 = -180, y0 = 90, y1 = -90, any = false;
+    const { lats, lons, values, step } = grid;
+    let max = 0; for (const v of values) max = Math.max(max, v);
+    const thr = Math.max(0.02, max * 0.15);
+    lats.forEach((la, r) => lons.forEach((lo, c) => {
+      if (values[r * lons.length + c] < thr) return;
+      any = true; x0 = Math.min(x0, lo); x1 = Math.max(x1, lo); y0 = Math.min(y0, la); y1 = Math.max(y1, la);
+    }));
+    points.forEach(([la, lo]) => { any = true; x0 = Math.min(x0, lo); x1 = Math.max(x1, lo); y0 = Math.min(y0, la); y1 = Math.max(y1, la); });
+    if (!any) { x0 = -180; x1 = 180; y0 = -58; y1 = 80; }
+    x0 -= 12; x1 += 12; y0 -= 8; y1 += 8;
+    // Proporzioni del riquadro come quelle della mappa (gradi di longitudine "corti" alle nostre latitudini)
+    const midLat = (y0 + y1) / 2, kx = Math.cos(midLat * Math.PI / 180);
+    let spanX = (x1 - x0) * kx, spanY = y1 - y0;
+    const want = W / H;
+    if (spanX / spanY < want) { const add = (spanY * want - spanX) / kx / 2; x0 -= add; x1 += add; }
+    else { const add = (spanX / want - spanY) / 2; y0 -= add; y1 += add; }
+    if (x1 - x0 > 360) { x0 = -180; x1 = 180; }
+    const px = (lo) => ((lo - x0) / (x1 - x0)) * W;
+    const py = (la) => ((y1 - la) / (y1 - y0)) * H;
+
+    ctx.fillStyle = "#dfe8ee"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#fbfaf5";
+    const landPath = () => {
+      ctx.beginPath();
+      for (const ring of landRings || []) {
+        for (let i = 0; i < ring.length; i += 2) {
+          // Un salto attraverso la linea del cambio di data: si riparte, niente righe sulla mappa
+          const jump = i && Math.abs(ring[i] - ring[i - 2]) > 180;
+          (i && !jump ? ctx.lineTo : ctx.moveTo).call(ctx, px(ring[i]), py(ring[i + 1]));
+        }
+      }
+    };
+    landPath();
+    ctx.fill("evenodd");
+    // Probabilità: una cella per pixel, poi ingrandita e sfumata; verde più scuro dove è più alta
+    const off = document.createElement("canvas");
+    off.width = lons.length; off.height = lats.length;
+    const octx = off.getContext("2d"), img = octx.createImageData(off.width, off.height);
+    for (let i = 0; i < values.length; i++) {
+      const v = values[i];
+      if (v < 0.02) continue;
+      img.data[i * 4] = 36; img.data[i * 4 + 1] = 120; img.data[i * 4 + 2] = 70;
+      img.data[i * 4 + 3] = Math.round(255 * Math.min(0.9, 0.18 + (v / Math.max(max, 0.05)) * 0.72));
+    }
+    octx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    const gx0 = lons[0] - step / 2, gy0 = lats[0] + step / 2;
+    // Solo sulle terre emerse, come le mappe degli areali; leggero anche sul mare vicino alla costa
+    ctx.save(); ctx.globalAlpha = 0.25;
+    ctx.drawImage(off, px(gx0), py(gy0), px(gx0 + lons.length * step) - px(gx0), py(gy0 - lats.length * step) - py(gy0));
+    ctx.restore();
+    ctx.save(); landPath(); ctx.clip("evenodd");
+    ctx.drawImage(off, px(gx0), py(gy0), px(gx0 + lons.length * step) - px(gx0), py(gy0 - lats.length * step) - py(gy0));
+    ctx.restore();
+    ctx.strokeStyle = "rgba(80,90,85,.45)"; ctx.lineWidth = 0.6;
+    landPath();
+    ctx.stroke();
+    // I tuoi punti
+    for (const [la, lo] of points) {
+      ctx.beginPath(); ctx.arc(px(lo), py(la), 4, 0, Math.PI * 2);
+      ctx.fillStyle = "#e8743b"; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = "#fff"; ctx.stroke();
+    }
   }
 
   window.DiarioPages = { diary, species };

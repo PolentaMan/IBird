@@ -21,6 +21,19 @@ leaflet: true
   <div class="row g-2 mb-4 text-center" id="spStats"></div>
 
   <section class="mb-4">
+    <div class="d-flex justify-content-between align-items-baseline">
+      <h2 class="h6 text-uppercase text-muted fw-bold mb-1">Dove vive</h2>
+      <span class="small text-muted" id="rangeWhen"></span>
+    </div>
+    <div class="range-wrap" id="rangeWrap">
+      <canvas id="rangeMap" class="range-map" aria-label="Mappa di dove vive la specie"></canvas>
+      <div class="range-status small text-muted" id="rangeStatus">Calcolo la mappa…</div>
+    </div>
+    <div class="month-chips" id="monthChips"></div>
+    <div class="small text-muted mt-1" id="rangeNote">Più verde scuro = più probabile trovarla in quel mese. Stima del modello geografico BirdNET+, funziona anche senza rete. In arancione i punti dove l'hai trovata tu. Tocca la mappa per ingrandirla.</div>
+  </section>
+
+  <section class="mb-4">
     <h2 class="h6 text-uppercase text-muted fw-bold">Dove l'ho trovata</h2>
     <div id="myMap" class="sp-map"></div>
     <div id="myMapNote" class="small text-muted mt-1"></div>
@@ -31,8 +44,18 @@ leaflet: true
     <div id="spDesc" class="sp-desc"><div class="text-muted small">Caricamento…</div></div>
   </section>
 
+  <section class="mb-4" id="sexSection">
+    <h2 class="h6 text-uppercase text-muted fw-bold">Maschio e femmina</h2>
+    <div id="spSex"><div class="text-muted small">Caricamento…</div></div>
+  </section>
+
+  <section class="mb-4 d-none" id="curSection">
+    <h2 class="h6 text-uppercase text-muted fw-bold">Curiosità</h2>
+    <div id="spCur"></div>
+  </section>
+
   <section class="mb-4">
-    <h2 class="h6 text-uppercase text-muted fw-bold">Nel mondo</h2>
+    <h2 class="h6 text-uppercase text-muted fw-bold">Osservazioni nel mondo</h2>
     <div id="worldMap" class="sp-map"></div>
     <div class="small text-muted mt-1" id="worldNote">Osservazioni registrate su GBIF (Global Biodiversity Information Facility).</div>
   </section>
@@ -43,5 +66,6 @@ leaflet: true
   </section>
 </div>
 
+<script type="module" src="{{ '/js/birdnet/detector.js' | url }}"></script>
 <script src="{{ '/js/diario/pages.js' | url }}"></script>
 <script>document.addEventListener("DOMContentLoaded", () => DiarioPages.species());</script>

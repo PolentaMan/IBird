@@ -134,6 +134,35 @@ class Detector {
     this.geo = { scores, neutral: abundantFrom(own) };
   }
 
+  /**
+   * AviSound: dove è probabile trovare una specie nel mondo in una settimana dell'anno
+   * (1-48), dal geomodello, su una griglia di `step` gradi. null se la specie non è nel
+   * geomodello. { step, lats, lons, values: Float32Array (righe da nord a sud) }
+   */
+  async rangeGrid(sci, week, step = 3) {
+    await this.loadGeo();
+    const label = catalog.sci.indexOf(sci);
+    if (label < 0) return null;
+    const col = this.geoIndex.indexOf(label);
+    if (col < 0) return null;
+    const lats = [], lons = [];
+    for (let la = 78 - step / 2; la > -58; la -= step) lats.push(la);
+    for (let lo = -180 + step / 2; lo < 180; lo += step) lons.push(lo);
+    const n = lats.length * lons.length, values = new Float32Array(n), BATCH = 512;
+    for (let start = 0; start < n; start += BATCH) {
+      const m = Math.min(BATCH, n - start), data = new Float32Array(m * 3);
+      for (let i = 0; i < m; i++) {
+        const k = start + i;
+        data[i * 3] = lats[Math.floor(k / lons.length)];
+        data[i * 3 + 1] = lons[k % lons.length];
+        data[i * 3 + 2] = week;
+      }
+      const r = await this.geoPool.run('column', { data, dims: [m, 3], col });
+      values.set(r.scores, start);
+    }
+    return { step, lats, lons, values };
+  }
+
   clearLocation() {
     this.geo = null;
   }

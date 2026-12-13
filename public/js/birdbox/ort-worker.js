@@ -64,7 +64,17 @@ async function run(msg) {
   return [{ scores }, [scores.buffer]];
 }
 
-const handlers = { run, v3box: runV3Box };
+/** AviSound: the model on a batch of inputs, keeping only one output column (one species' map). */
+async function column(msg) {
+  const input = new ort.Tensor('float32', msg.data, msg.dims);
+  const out = await session.run({ [config.input]: input }, [config.output]);
+  const all = out[config.output].data, width = all.length / msg.dims[0];
+  const scores = new Float32Array(msg.dims[0]);
+  for (let i = 0; i < scores.length; i++) scores[i] = all[i * width + msg.col];
+  return [{ scores }, [scores.buffer]];
+}
+
+const handlers = { run, v3box: runV3Box, column };
 
 self.onmessage = async ({ data: msg }) => {
   if (msg.type === 'init') {

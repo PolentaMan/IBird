@@ -278,3 +278,20 @@ body.drawer-open .record-btn {
 .clip-status.pending { background: #fff1d6; color: #9a5b00; }
 .clip-status.confirmed { background: #dcecdf; color: #1d5a36; }
 .clip-status.rejected { background: #f3dede; color: #8a2b2b; }
+
+/* Mappa "Dove vive" */
+.range-wrap { position: relative; border-radius: 12px; overflow: hidden; background: #dfe8ee; cursor: zoom-in; }
+.range-wrap.big { cursor: zoom-out; }
+.range-map { display: block; width: 100%; height: 150px; }
+.range-wrap.big .range-map { height: 300px; }
+.range-status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(223,232,238,.85); }
+.month-chips { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; margin-top: .4rem; }
+.month-chips button { border: 0; background: #eef1ee; border-radius: 6px; font-size: .7rem; padding: .3rem 0; color: #6c757d; }
+.month-chips button.active { background: var(--dc-green-2); color: #fff; font-weight: 600; }
+/* Maschio e femmina */
+.sex-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-bottom: .5rem; }
+.sex-grid figure { margin: 0; }
+.sex-grid img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 10px; background: #eee; }
+.sex-grid figcaption { font-size: .75rem; color: #6c757d; margin-top: .2rem; }
+.sex-badge { display: inline-block; background: #eef3ee; color: var(--dc-green); border-radius: 999px; padding: .2rem .7rem; font-size: .85rem; font-weight: 600; margin-bottom: .4rem; }
+.cur-item { border-left: 3px solid var(--dc-amber); padding: .2rem 0 .2rem .7rem; margin-bottom: .7rem; }
