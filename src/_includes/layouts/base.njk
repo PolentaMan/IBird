@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1d3a2a">
 
+  <script src="{{ '/js/diario/log.js' | url }}"></script>
   <link rel="manifest" href="{{ '/manifest.webmanifest' | url }}">
   <link rel="icon" type="image/png" href="{{ '/favicon.png' | url }}">
 
@@ -26,7 +27,7 @@
     {{ content | safe }}
   </main>
 
-  <footer class="app-version text-center small" id="appVersion"><button type="button" class="reload-btn" id="reloadApp" aria-label="Aggiorna l'app"><i class="bi bi-arrow-clockwise"></i> Aggiorna</button> · <span id="appVersionText">AviSound {{ app.version }}</span><span id="appOffline" class="d-none"> · <span data-i18n="lbl_offline">offline</span></span></footer>
+  <footer class="app-version text-center small" id="appVersion"><button type="button" class="reload-btn" id="reloadApp" aria-label="Aggiorna l'app"><i class="bi bi-arrow-clockwise"></i> Aggiorna</button> · <button type="button" class="reload-btn" id="openLog" aria-label="Log degli errori"><i class="bi bi-bug"></i> Log</button> · <span id="appVersionText">AviSound {{ app.version }}</span><span id="appOffline" class="d-none"> · <span data-i18n="lbl_offline">offline</span></span></footer>
 
   <script src="{{ '/vendor/bootstrap/bootstrap.bundle.min.js' | url }}"></script>
   <script src="{{ '/js/colormaps.js' | url }}"></script>

@@ -381,6 +381,7 @@ function initDetector(isLive) {
         });
       } else if (status.state === "ready") {
         MODEL_ORDER.forEach(part => { modelDownloads[part] = "done"; });
+        if (!detectorReady) window.AviLog?.add("EVENTO", `Modelli pronti in ${(performance.now() / 1000).toFixed(1)} s${loadRetries ? ` (dopo ${loadRetries} tentativi)` : ""}`);
         detectorReady = true;
         if (!isListening) updateStatus("status_ready");
         const btn = recordButtonEl();
@@ -463,16 +464,14 @@ let loadRetries = 0;
 
 /** AviSound: l'ultimo errore, con l'ora, per capire cosa è successo (Opzioni avanzate → Sviluppatore). */
 function noteError(msg) {
-  try { localStorage.setItem("avisound_lasterr", JSON.stringify({ at: new Date().toISOString(), msg: String(msg).slice(0, 300), ua: navigator.userAgent })); } catch { /* niente */ }
+  window.AviLog?.add("ERRORE", msg);
 }
-window.addEventListener("error", (e) => { if (e.message) noteError(`${e.message} (${(e.filename || "").split("/").pop()}:${e.lineno})`); });
-window.addEventListener("unhandledrejection", (e) => { const r = e.reason; if (r && !r.cancelled && r.message !== "stopped") noteError(r.message || String(r)); });
 document.addEventListener("DOMContentLoaded", () => {
   const el = document.getElementById("lastErrorText");
   if (!el) return;
   try {
-    const e = JSON.parse(localStorage.getItem("avisound_lasterr") || "null");
-    el.textContent = e ? `${new Date(e.at).toLocaleString("it-IT")}: ${e.msg}` : "nessuno";
+    const e = JSON.parse(localStorage.getItem("avisound_log") || "[]").filter(x => x.l === "ERRORE").pop();
+    el.textContent = e ? `${new Date(e.t).toLocaleString("it-IT")}: ${e.m}` : "nessuno";
   } catch { el.textContent = "nessuno"; }
 });
 
@@ -647,6 +646,7 @@ async function startListening({ restart = false } = {}) {
     fileSource?.start();
     if (!testFile) watchAudio(run);
     updateStatus("status_listening");
+    window.AviLog?.add("EVENTO", `Ascolto avviato${testFile ? " (file di prova)" : ""}, ${audioContext?.sampleRate || "?"} Hz`);
     window.Diario?.start(() => geolocation);
   } catch (e) {
     if (stale()) return;   // stopped while starting: nothing failed
@@ -713,6 +713,7 @@ function stopListening() {
   if (spinner) spinner.classList.add("d-none");
 
   updateStatus("status_stopped");
+  if (isListening === false && listenRun) window.AviLog?.add("EVENTO", "Ascolto fermato");
   window.Diario?.stop();
 
   detector()?.stop();
