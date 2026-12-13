@@ -26,6 +26,7 @@
   let lastStop = 0;
   let saveTimer = 0;
   let dirty = false;
+  let placeAsked = false;
 
   function statusFor(sp, cfg) {
     if (sp.manual) return sp.manual;  // già confermata o scartata da te: resta così
@@ -86,6 +87,18 @@
       dirty = true;
     }
     renderBanner(obs);
+    renderHistory(obs);
+    // Il nome del posto, una volta per uscita (serve la rete; se manca, lo cerca il diario dopo)
+    if (session.lat != null && !session.place && !placeAsked && window.DiarioInfo) {
+      placeAsked = true;
+      const s = session;
+      DiarioInfo.placeName(s.lat, s.lon).then(pl => {
+        if (!pl) { placeAsked = false; return; }
+        s.place = pl.label;
+        if (session === s) renderPlace();
+        DiarioDB.putSession({ ...s }).catch(() => {});
+      });
+    }
   }
 
   function scheduleSave() {
@@ -101,8 +114,9 @@
       session.end = null;   // stessa uscita: si continua
       return;
     }
-    session = { id: DiarioDB.uid(), start: new Date(now).toISOString(), end: null, lat: null, lon: null, accuracy: null };
+    session = { id: DiarioDB.uid(), start: new Date(now).toISOString(), end: null, lat: null, lon: null, accuracy: null, place: null };
     species = new Map();
+    placeAsked = false;
     dirty = true;
     // Se il filtro geografico è spento, la posizione la chiediamo noi, una volta
     if (!getPos() && navigator.geolocation) {
@@ -114,6 +128,7 @@
       }, () => {}, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
     }
     renderBanner([]);
+    renderHistory([]);
     await save();
   }
 
@@ -175,6 +190,37 @@
     el.innerHTML = `<i class="bi bi-journal-bookmark me-1" aria-hidden="true"></i>`
       + `Diario: <strong>${ok}</strong> ${ok === 1 ? "specie salvata" : "specie salvate"}`
       + (pend ? ` · <a href="${(window.PATH_PREFIX || "/")}diario/#da-confermare">${pend} da confermare</a>` : "");
+  }
+
+  /* ---------------- cronologia dell'uscita (pagina di ascolto) ---------------- */
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const hhmm = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit" });
+
+  function renderPlace() {
+    const el = document.getElementById("storiaPlace");
+    if (!el || !session) return;
+    el.innerHTML = session.place ? `<i class="bi bi-geo-alt me-1"></i>${esc(session.place)}` : "";
+  }
+
+  function renderHistory(obs) {
+    const box = document.getElementById("storia");
+    const list = document.getElementById("storiaList");
+    if (!box || !list) return;
+    const items = obs.filter(o => o.status !== "rejected").sort((a, b) => (b.time || "").localeCompare(a.time || ""));
+    box.classList.toggle("d-none", !items.length);
+    const prefix = window.PATH_PREFIX || "/";
+    list.innerHTML = items.map(o => `
+      <a class="storia-item" href="${prefix}specie/?sci=${encodeURIComponent(o.sci)}">
+        <span class="storia-time">${o.time ? hhmm.format(new Date(o.time)) : ""}</span>
+        <img src="https://birdnet.cornell.edu/taxonomy/api/image/${encodeURIComponent(o.sci)}?size=medium" alt="" loading="lazy" onerror="this.onerror=null;this.src='${prefix}img/dummy.webp'">
+        <span class="flex-grow-1" style="min-width:0">
+          <span class="d-block fw-semibold text-truncate">${esc(o.name)}</span>
+          ${o.status === "pending" ? `<span class="storia-pend">da confermare</span>` : `<span class="small text-muted fst-italic">${esc(o.sci)}</span>`}
+        </span>
+        <span class="small text-muted">${Math.round(o.best * 100)}%</span>
+      </a>`).join("");
+    renderPlace();
   }
 
   window.Diario = { start, stop, onWindow };

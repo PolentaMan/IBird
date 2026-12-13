@@ -17,6 +17,22 @@
   const PLACEHOLDER = `${PREFIX}img/dummy.webp`;
   const speciesUrl = (sci) => `${PREFIX}specie/?sci=${encodeURIComponent(sci)}`;
   const coords = (lat, lon) => (lat == null ? "posizione non disponibile" : `${lat.toFixed(4)}, ${lon.toFixed(4)}`);
+  /** Il posto: nome del paese (se già trovato) e, a lato, le coordinate. */
+  const placeHtml = (s) => {
+    if (!s || s.lat == null) return `<span class="text-muted">posizione non disponibile</span>`;
+    return `<span class="place-name" data-session="${esc(s.id)}">${s.place ? esc(s.place) : ""}</span> <span class="place-coords">${coords(s.lat, s.lon)}</span>`;
+  };
+  /** Cerca il nome del paese per le uscite che non l'hanno ancora, e lo salva. */
+  async function fillPlaces(sessions) {
+    for (const s of sessions) {
+      if (s.lat == null || s.place) continue;
+      const pl = await DiarioInfo.placeName(s.lat, s.lon);
+      if (!pl) continue;
+      s.place = pl.label;
+      DiarioDB.putSession(s).catch(() => {});
+      document.querySelectorAll(`.place-name[data-session="${CSS.escape(s.id)}"]`).forEach(el => { el.textContent = s.place; });
+    }
+  }
 
   /* ================================================================== */
   /* Diario                                                              */
@@ -141,13 +157,14 @@
       return `<div class="card border-0 shadow-sm mb-2"><div class="card-body p-3">
         <div class="d-flex justify-content-between align-items-start mb-2">
           <div><div class="fw-semibold"><i class="bi bi-clock me-1"></i>${fmtTime.format(new Date(s.start))}${end}</div>
-          <div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>${coords(s.lat, s.lon)}</div></div>
+          <div class="small"><i class="bi bi-geo-alt me-1"></i>${placeHtml(s)}</div></div>
           <button class="btn btn-link btn-sm text-danger p-0" data-del="${esc(s.id)}" aria-label="Elimina uscita"><i class="bi bi-trash"></i></button>
         </div>
         <div class="d-flex flex-wrap gap-1">${obs.map(o => `<a class="sp-chip" href="${speciesUrl(o.sci)}">${esc(o.name)}</a>`).join("")}</div>
       </div></div>`;
     }).join("");
     box.innerHTML = `<h3 class="h6 text-capitalize mb-2">${fmtDay.format(dayDate(selectedDay))}</h3>` + (parts || `<p class="small text-muted">Nessuna specie confermata.</p>`);
+    fillPlaces(sessions);
     box.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
       if (!confirm("Eliminare questa uscita e le sue specie dal diario?")) return;
       await DiarioDB.deleteSession(b.dataset.del);
@@ -232,11 +249,11 @@
       await load();
       const sess = new Map(data.sessions.map(s => [s.id, s]));
       const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const rows = [["data", "ora_inizio", "ora_fine", "nome", "nome_scientifico", "punteggio", "stato", "latitudine", "longitudine"]];
+      const rows = [["data", "ora_inizio", "ora_fine", "nome", "nome_scientifico", "punteggio", "stato", "luogo", "latitudine", "longitudine"]];
       data.obs.filter(o => o.status !== "rejected").sort((a, b) => (a.time || "").localeCompare(b.time || "")).forEach(o => {
         const s = sess.get(o.sessionId) || {};
         rows.push([o.day, s.start ? fmtTime.format(new Date(s.start)) : "", s.end ? fmtTime.format(new Date(s.end)) : "",
-          o.name, o.sci, (o.best * 100).toFixed(0), o.status === "confirmed" ? "confermata" : "da confermare", o.lat ?? "", o.lon ?? ""]);
+          o.name, o.sci, (o.best * 100).toFixed(0), o.status === "confirmed" ? "confermata" : "da confermare", s.place || "", o.lat ?? "", o.lon ?? ""]);
       });
       download(`diario-canti-${stamp()}.csv`, "﻿" + rows.map(r => r.map(q).join(";")).join("\r\n"), "text/csv");
     };
@@ -285,11 +302,12 @@
       const s = sessions.get(o.sessionId);
       return `<div class="list-group-item px-0 d-flex justify-content-between">
         <div><div class="text-capitalize">${fmtDay.format(dayDate(o.day))}</div>
-        <div class="small text-muted">${s ? fmtTime.format(new Date(s.start)) : ""} · ${coords(o.lat, o.lon)}</div></div>
+        <div class="small text-muted">${s ? fmtTime.format(new Date(s.start)) : ""} · ${placeHtml(s || { lat: o.lat, lon: o.lon })}</div></div>
         <span class="small text-muted">${pct(o.best)}</span></div>`;
     }).join("");
 
-    myMap(obs);
+    fillPlaces([...new Set(obs.map(o => sessions.get(o.sessionId)).filter(Boolean))]);
+    myMap(obs, sessions);
     worldMap(sci);
     description(sci);
     DiarioInfo.gbifKey(sci).then(k => {
@@ -299,7 +317,7 @@
 
   const OSM = { url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' };
 
-  function myMap(obs) {
+  function myMap(obs, sessions) {
     const pts = obs.filter(o => o.lat != null);
     const note = document.getElementById("myMapNote");
     const el = document.getElementById("myMap");
@@ -308,7 +326,7 @@
     const map = L.map(el, { scrollWheelZoom: false });
     L.tileLayer(OSM.url, { maxZoom: 18, attribution: OSM.attribution }).addTo(map);
     const markers = pts.map(o => L.circleMarker([o.lat, o.lon], { radius: 8, color: "#fff", weight: 2, fillColor: "#2f7d4f", fillOpacity: 0.95 })
-      .bindPopup(`${fmtShort.format(dayDate(o.day))}<br>${pct(o.best)}`).addTo(map));
+      .bindPopup(`${fmtShort.format(dayDate(o.day))}${sessions?.get(o.sessionId)?.place ? `<br>${esc(sessions.get(o.sessionId).place)}` : ""}<br>${pct(o.best)}`).addTo(map));
     const group = L.featureGroup(markers);
     if (pts.length === 1) map.setView([pts[0].lat, pts[0].lon], 14);
     else map.fitBounds(group.getBounds().pad(0.3), { maxZoom: 15 });

@@ -107,9 +107,9 @@ main { padding-bottom: 4.5rem; }
   width: 100%;
   background: #020617;
 }
-.spectrogram-full .live-spectrogram-canvas { height: 35vh; }
+.spectrogram-full .live-spectrogram-canvas { height: 18vh; max-height: 170px; }
 @media (min-width: 992px) {
-  .spectrogram-full .live-spectrogram-canvas { height: 35vh; }
+  .spectrogram-full .live-spectrogram-canvas { height: 22vh; max-height: 220px; }
 }
 
 /* Settings layout */
@@ -235,3 +235,12 @@ body.drawer-open .record-btn {
 .sp-map { height: 260px; border-radius: 12px; overflow: hidden; background: #e9ecef; }
 .sp-desc p { margin-bottom: .6rem; line-height: 1.5; }
 .scheda .stat { min-height: 100%; }
+
+/* Cronologia dell'uscita sotto i rilevamenti */
+.storia { padding-bottom: 6rem; }
+.storia-item { display: flex; align-items: center; gap: .75rem; padding: .5rem 0; border-bottom: 1px solid #eef0ee; text-decoration: none; color: inherit; }
+.storia-item img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: #eee; flex-shrink: 0; }
+.storia-time { font-variant-numeric: tabular-nums; color: #8a8f94; font-size: .8rem; width: 2.8rem; flex-shrink: 0; }
+.storia-pend { font-size: .7rem; color: #b26a00; font-weight: 600; }
+.place-coords { font-size: .75rem; color: #9aa0a5; }
+#detectionsList .card-title::first-letter { text-transform: uppercase; }

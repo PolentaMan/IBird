@@ -96,5 +96,36 @@
     return k;
   }
 
-  window.DiarioInfo = { description, gbifKey };
+  /**
+   * Il nome del posto (paese o città, con la provincia) per una posizione, da
+   * OpenStreetMap Nominatim. Una richiesta alla volta, al massimo una al secondo
+   * (regole d'uso di Nominatim), e in cache per posizione arrotondata (~100 m).
+   */
+  let queue = Promise.resolve();
+  function placeName(lat, lon) {
+    if (lat == null || lon == null) return Promise.resolve(null);
+    const key = `diario_place_${lat.toFixed(3)}_${lon.toFixed(3)}`;
+    const cached = cacheGet(key);
+    if (cached) return Promise.resolve(cached);
+    const run = queue.then(async () => {
+      const again = cacheGet(key);
+      if (again) return again;
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=it&lat=${lat}&lon=${lon}`);
+      await new Promise(res => setTimeout(res, 1100));
+      if (!r.ok) return null;
+      const j = await r.json();
+      const a = j.address || {};
+      const town = a.village || a.town || a.city || a.municipality || a.hamlet || a.suburb || a.county;
+      if (!town) return null;
+      const area = a["ISO3166-2-lvl6"] ? a["ISO3166-2-lvl6"].split("-").pop() : (a.county && a.county !== town ? a.county : a.state);
+      const label = area && area !== town ? `${town} (${area})` : town;
+      const res = { label, country: a.country || "" };
+      cacheSet(key, res);
+      return res;
+    });
+    queue = run.catch(() => null);
+    return run.catch(() => null);
+  }
+
+  window.DiarioInfo = { description, gbifKey, placeName };
 })();
