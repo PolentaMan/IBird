@@ -329,3 +329,4 @@ body { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
 /* Il tasto Avvia non copre il piè di pagina */
 body:has(#recordButton) .app-version { padding-bottom: 5.5rem; }
 .record-btn:not(.recording) { background-color: var(--dc-green-2); border-color: var(--dc-green-2); }
+.status-retry { color: #b02a37 !important; text-decoration: underline; cursor: pointer; }

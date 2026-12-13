@@ -7,7 +7,7 @@
   "status_init": "Tocca 'Avvia' per registrare",
   "status_loading": "Caricamento dei modelli…",
   "status_listening_inference": "Registrazione… (Inferenza in {0} ms)",
-  "status_worker_error": "Errore BirdNET. Ricarica la pagina.",
+  "status_worker_error": "Il modello non è partito. Tocca qui per riprovare.",
   "status_ready": "Modelli pronti. Tocca 'Avvia' per registrare.",
   "status_requesting_mic": "Richiesta accesso microfono…",
   "status_listening": "Registrazione…",

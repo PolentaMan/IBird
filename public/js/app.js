@@ -386,6 +386,14 @@ function initDetector(isLive) {
         const btn = recordButtonEl();
         if (btn) btn.disabled = false;
       } else if (status.state === "error") {
+        // AviSound: un avvio fallito (memoria piena, rete, telefono sotto sforzo) si riprova da solo
+        noteError("BirdNET: " + (status.message || "avvio non riuscito"));
+        if (loadRetries < 2) {
+          loadRetries++;
+          updateStatus("status_loading");
+          setTimeout(() => d.load().catch(() => {}), 1500 * loadRetries);
+          return;
+        }
         downloadsFailed();
       }
       updateModelLines();
@@ -396,9 +404,12 @@ function initDetector(isLive) {
   if (window.BirdNETDetector) connect();
   else {
     window.addEventListener("birdnetdetector-ready", connect, { once: true });
-    // The module did not load (offline before it was ever cached, or an old browser)
+    // The module did not load (offline before it was ever cached, or an old browser).
+    // AviSound: su un telefono lento può arrivare dopo l'evento load: aspetta ancora un po'.
     window.addEventListener("load", () => {
-      if (!detectorConnected) downloadsFailed();
+      setTimeout(() => {
+        if (!detectorConnected) { noteError("BirdNET: il modulo non si è caricato"); downloadsFailed(); }
+      }, 10000);
     }, { once: true });
   }
 }
@@ -443,7 +454,27 @@ function downloadsFailed() {
   modelDownloads.geo = "done";
   updateStatus("status_worker_error");
   updateModelLines();
+  // AviSound: tocca il messaggio per riprovare (con l'app sulla Home non c'è il tasto ricarica)
+  const el = statusEl();
+  if (el) { el.classList.add("status-retry"); el.onclick = () => location.reload(); }
 }
+
+let loadRetries = 0;
+
+/** AviSound: l'ultimo errore, con l'ora, per capire cosa è successo (Opzioni avanzate → Sviluppatore). */
+function noteError(msg) {
+  try { localStorage.setItem("avisound_lasterr", JSON.stringify({ at: new Date().toISOString(), msg: String(msg).slice(0, 300), ua: navigator.userAgent })); } catch { /* niente */ }
+}
+window.addEventListener("error", (e) => { if (e.message) noteError(`${e.message} (${(e.filename || "").split("/").pop()}:${e.lineno})`); });
+window.addEventListener("unhandledrejection", (e) => { const r = e.reason; if (r && !r.cancelled && r.message !== "stopped") noteError(r.message || String(r)); });
+document.addEventListener("DOMContentLoaded", () => {
+  const el = document.getElementById("lastErrorText");
+  if (!el) return;
+  try {
+    const e = JSON.parse(localStorage.getItem("avisound_lasterr") || "null");
+    el.textContent = e ? `${new Date(e.at).toLocaleString("it-IT")}: ${e.msg}` : "nessuno";
+  } catch { el.textContent = "nessuno"; }
+});
 
 /** Megabytes for the loading line: whole ones, or one decimal for a file under 10 MB, in the app's language. */
 function formatMB(bytes, total) {

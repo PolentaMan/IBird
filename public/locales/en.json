@@ -7,7 +7,7 @@
   "status_init": "Tap 'Start' to record",
   "status_loading": "Loading models…",
   "status_listening_inference": "Listening… (Inference took {0} ms)",
-  "status_worker_error": "BirdNET worker error. Refresh page.",
+  "status_worker_error": "The model did not start. Tap here to try again.",
   "status_ready": "Models ready. Tap 'Start' to record.",
   "status_requesting_mic": "Requesting microphone access…",
   "status_listening": "Listening…",
