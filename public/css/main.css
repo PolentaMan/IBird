@@ -411,3 +411,9 @@ body:not(.listening) .listen-only { display: none !important; }
 .hero-dots { position: absolute; bottom: .55rem; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
 .hero-dots span { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.45); transition: all .3s; }
 .hero-dots span.on { background: #fff; width: 16px; border-radius: 3px; }
+/* Vetrina un po' più piccola */
+.hero-slide { height: 30vh; max-height: 280px; min-height: 190px; }
+.hero-caption { padding: 2.5rem 1rem 1.1rem; }
+.hero-name { font-size: 1.4rem; }
+.hero-sci { font-size: .82rem; }
+.hero-kicker { font-size: .66rem; }
