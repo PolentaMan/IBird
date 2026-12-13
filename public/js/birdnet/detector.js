@@ -344,7 +344,8 @@ class Detector {
     const sound = catalog.classes.indexOf('Sound'), geo = this.geo, top = [];
     for (let i = 0; i < scores.length; i++) {
       const v = scores[i];
-      if (v < 0.02 || catalog.cls[i] === sound) continue;
+      // AviSound: solo uccelli (niente voci, musica, rane o insetti)
+      if (v < 0.02 || catalog.cls[i] !== catalog.aves) continue;
       if (geo && (Number.isNaN(geo.scores[i]) || geo.scores[i] < 0.001)) continue;
       if (top.length < k || v > top[top.length - 1].score) {
         top.push({ index: i, score: v });
@@ -365,6 +366,8 @@ class Detector {
       // Only species both models know (BirdNET Live does this whatever the filter)
       found = found.filter(d => isSound(d.index) || !Number.isNaN(geo.scores[d.index]));
     }
+    // AviSound: solo uccelli; voci, musica, motori, rane e insetti non compaiono
+    found = found.filter(d => catalog.cls[d.index] === catalog.aves);
     return found.map(d => this._describe(d.index, {
       confidence: d.confidence,
       geoscore: geo && !Number.isNaN(geo.scores[d.index]) ? geo.scores[d.index] : null,

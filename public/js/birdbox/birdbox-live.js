@@ -539,6 +539,9 @@ class BirdBoxLive {
   _suggested(s, b) {
     const sound = s.sounds.get(b), cands = sound && this._candidates(s, sound.key);
     if (!cands?.length) return NONE;
+    // AviSound: solo uccelli. Se nel riquadro il suono più forte è una voce, musica, una rana
+    // o un insetto, il riquadro resta senza nome invece di prendere quello di un uccello.
+    if (catalog.cls[cands[0].s] !== catalog.aves) return NONE;
     const pick = cands.find(c => s.heard.has(c.s));
     return pick ? pick.s : NONE;
   }
