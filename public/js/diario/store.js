@@ -1,5 +1,5 @@
 /**
- * Diario dei Canti – archivio locale (IndexedDB).
+ * IBird – archivio locale (IndexedDB).
  *
  * Due tabelle:
  *   sessions      { id, start, end, lat, lon, accuracy }
@@ -12,7 +12,7 @@
  * Classic script: espone window.DiarioDB.
  */
 (() => {
-  const DB_NAME = "diario-canti";
+  const DB_NAME = "diario-canti";   // non cambiare: è dove stanno i dati già salvati
   const DB_VERSION = 1;
   let dbPromise = null;
 
@@ -103,7 +103,7 @@
     /** Backup: tutto in un oggetto JSON. */
     async exportAll() {
       const [sessions, observations] = await Promise.all([this.allSessions(), this.allObservations()]);
-      return { app: "Diario dei Canti", format: 1, exported: new Date().toISOString(), sessions, observations };
+      return { app: "IBird", format: 1, exported: new Date().toISOString(), sessions, observations };
     },
 
     /** Ripristino: unisce il backup ai dati presenti (stessi id: vince il backup). */

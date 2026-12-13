@@ -1,5 +1,5 @@
 /**
- * Diario dei Canti – informazioni sulla specie da fonti aperte.
+ * IBird – informazioni sulla specie da fonti aperte.
  *
  *  - Wikipedia (CC BY-SA 4.0): la sezione "Descrizione" della voce italiana; se manca,
  *    l'introduzione; se la voce italiana non c'è, la voce inglese ("Description").

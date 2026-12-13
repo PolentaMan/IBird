@@ -1447,12 +1447,42 @@ function renderExploreNoLocation(container) {
 /**
  * Renders the list of local species (Explore View).
  */
+let exploreQuery = "";
+document.addEventListener("DOMContentLoaded", () => {
+  const input = document.getElementById("exploreSearch");
+  if (!input) return;
+  let timer = 0;
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { exploreQuery = input.value.trim(); renderExploreList(); }, 150);
+  });
+});
+
+/** Ricerca: tutte le specie del modello (anche fuori zona), per nome o nome scientifico. */
+function searchSpecies(list, q) {
+  const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const nq = norm(q);
+  const hits = [];
+  for (const b of list) {
+    const names = [b.commonNameI18n, b.commonName, b.scientificName].map(norm);
+    const i = Math.min(...names.map(n => { const k = n.indexOf(nq); return k < 0 ? 99 : (k === 0 ? 0 : (n.includes(" " + nq) ? 1 : 2)); }));
+    if (i < 99) hits.push({ b, rank: i });
+  }
+  return hits.sort((x, y) => x.rank - y.rank || (y.b.geoscore ?? -1) - (x.b.geoscore ?? -1)).slice(0, 60).map(h => h.b);
+}
+
 function renderExploreList(list) {
   if (list) lastSpeciesList = list;
   const sourceList = list || lastSpeciesList;
 
   const container = document.getElementById("exploreList");
   if (!container) return;
+  if (exploreQuery.length >= 2 && sourceList) {
+    const found = searchSpecies(sourceList, exploreQuery);
+    container.innerHTML = found.length ? "" : `<div class="col-12 text-center text-muted py-5">Nessuna specie trovata per «${escapeHtml(exploreQuery)}».</div>`;
+    found.forEach(bird => container.appendChild(exploreCard(bird)));
+    return;
+  }
   // No scores for a location yet: why, and what to do
   if (!geoEnabled || !geoApplied) {
     renderExploreNoLocation(container);
@@ -1471,14 +1501,20 @@ function renderExploreList(list) {
     return;
   }
 
-  sorted.forEach(bird => {
-    const scorePct = (bird.geoscore * 100).toFixed(1);
+  sorted.forEach(bird => container.appendChild(exploreCard(bird)));
+}
+
+/** Una specie nella lista di Esplora: tocca per aprire la sua scheda. */
+function exploreCard(bird) {
+    const hasScore = typeof bird.geoscore === "number" && bird.geoscore >= 0.001;
+    const scorePct = hasScore ? (bird.geoscore * 100).toFixed(1) : null;
     const common = bird.commonNameI18n || bird.commonName;
     const imgUrl = speciesImageUrl(bird.scientificName);
     
     const col = document.createElement("div");
     col.className = "col-md-6 col-lg-4";
     col.innerHTML = `
+      <a class="text-decoration-none" href="${(window.PATH_PREFIX || "/")}specie/?sci=${encodeURIComponent(bird.scientificName)}&n=${encodeURIComponent(common)}">
       <div class="card h-100 border-0 shadow-sm overflow-hidden">
         <div class="d-flex h-100">
           <div class="flex-shrink-0 position-relative" style="width: 90px; background-color: #f8f9fa;">
@@ -1494,22 +1530,20 @@ function renderExploreList(list) {
                 <h6 class="card-title mb-0 fw-bold text-dark text-truncate" style="font-size: 0.95rem;" title="${common}">${common}</h6>
                 <div class="text-muted fst-italic small mt-1 text-truncate" style="font-size: 0.8rem;">${bird.scientificName}</div>
               </div>
-              <span class="badge bg-light text-dark border flex-shrink-0">
-                ${scorePct}%
-              </span>
+              ${hasScore ? `<span class="badge bg-light text-dark border flex-shrink-0">${scorePct}%</span>` : ""}
             </div>
-            <div class="mt-3">
+            ${hasScore ? `<div class="mt-3">
               <div class="progress" style="height: 4px;">
                 <div class="progress-bar bg-success" role="progressbar" style="width: ${scorePct}%" aria-valuenow="${scorePct}" aria-valuemin="0" aria-valuemax="100"></div>
               </div>
-            </div>
+            </div>` : `<div class="small text-muted mt-2">${typeof bird.geoscore === "number" ? "Non presente qui in questo periodo" : "Posizione non disponibile"}</div>`}
             ${photoCreditHtml(bird.photoCredit)}
           </div>
         </div>
       </div>
+      </a>
     `;
-    container.appendChild(col);
-  });
+    return col;
 }
 
 /* ==========================================================================

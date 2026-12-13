@@ -208,7 +208,7 @@ body.drawer-open .record-btn {
 .photo-credit a { color: inherit; }
 
 /* ==========================================================================
-   Diario dei Canti
+   IBird
    ========================================================================== */
 :root { --dc-green: #1d3a2a; --dc-green-2: #2f7d4f; --dc-cream: #f5eed6; --dc-amber: #eeb85a; }
 .app-header { background: var(--dc-green); }
@@ -259,3 +259,9 @@ body.drawer-open .record-btn {
 .preset.active { border-color: var(--dc-green-2); background: #e7f2ea; }
 .preset.active span { color: var(--dc-green-2); }
 .avanzate summary { color: #6c757d; }
+
+/* Ricerca in Esplora */
+.search-wrap { position: relative; }
+.search-wrap .bi-search { position: absolute; left: .9rem; top: 50%; transform: translateY(-50%); color: #8a8f94; }
+.search-wrap input { padding-left: 2.4rem; border-radius: 999px; height: 2.8rem; }
+#exploreList .card-title::first-letter { text-transform: uppercase; }

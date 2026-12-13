@@ -1,4 +1,4 @@
-# Diario dei Canti – licenze
+# IBird – licenze
 
 Questo progetto deriva da Real Time PWA di BirdNET-Team. Differenza importante rispetto
 all'originale: **BirdBox non è incluso** (il suo modello AGPL-3.0 non viene pubblicato né

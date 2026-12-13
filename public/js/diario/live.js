@@ -1,5 +1,5 @@
 /**
- * Diario dei Canti – registrazione automatica delle specie durante l'ascolto.
+ * IBird – registrazione automatica delle specie durante l'ascolto.
  *
  * app.js chiama:
  *   Diario.start(getPosition)  quando l'ascolto parte

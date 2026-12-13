@@ -1,6 +1,6 @@
 {
-  "name": "Diario dei Canti",
-  "short_name": "Diario Canti",
+  "name": "IBird",
+  "short_name": "IBird",
   "description": "Riconosce gli uccelli dal canto e tiene il diario delle tue uscite.",
   "lang": "it",
   "start_url": "./",
