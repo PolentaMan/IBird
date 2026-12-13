@@ -26,3 +26,7 @@ In locale: `npm install` e poi `PATH_PREFIX=/diario-canti/ npm run serve` (al pr
   Vengono scaricati in fase di build, non sono nel repository. Questo progetto è indipendente e non è approvato da BirdNET.
 - **BirdBox (AGPL-3.0) non fa parte di questa app**: il suo modello non viene pubblicato né caricato.
 - Descrizioni: Wikipedia (CC BY-SA 4.0). Mappe: GBIF.org, © OpenStreetMap, Leaflet (BSD-2-Clause).
+
+## Da fare (idee)
+
+- **Riconoscimento da foto**: carichi una foto (anche dalla Sony) e l'app propone la specie, con il modello aperto BioCLIP (MIT) filtrato per zona e periodo; data e luogo letti dalla foto. Da fare più avanti.

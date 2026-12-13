@@ -265,3 +265,7 @@ body.drawer-open .record-btn {
 .search-wrap .bi-search { position: absolute; left: .9rem; top: 50%; transform: translateY(-50%); color: #8a8f94; }
 .search-wrap input { padding-left: 2.4rem; border-radius: 999px; height: 2.8rem; }
 #exploreList .card-title::first-letter { text-transform: uppercase; }
+
+/* Opzioni avanzate nelle impostazioni di ascolto */
+.advanced-settings { border-top: 1px solid #e3e6e3; padding-top: .75rem; }
+.advanced-settings > summary { font-weight: 600; color: #495057; cursor: pointer; }

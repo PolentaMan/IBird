@@ -66,9 +66,15 @@ permalink: "/"
   
   <div class="settings-drawer-body">
     
-    <!-- Section: Detection -->
-    <h6 class="text-uppercase text-muted fw-bold mb-3" data-i18n="sec_detection">Detection & Model</h6>
-    
+    <!-- Profilo: Standard / Uccelli lontani / Pro -->
+    <h6 class="text-uppercase text-muted fw-bold mb-2">Modalità di ascolto</h6>
+    <div class="preset-group mb-2" id="profileGroup">
+      <button type="button" class="preset" data-profile="standard"><strong>Standard</strong><span>per tutti</span></button>
+      <button type="button" class="preset" data-profile="lontani"><strong>Lontani</strong><span>uccelli distanti</span></button>
+      <button type="button" class="preset" data-profile="pro"><strong>Pro</strong><span>ricercatore</span></button>
+    </div>
+    <div class="small text-muted mb-3" id="profileText"></div>
+
     <div class="mb-3 p-3 bg-light rounded-3">
       <div class="form-check form-switch">
         <input class="form-check-input" type="checkbox" id="geoToggle" checked>
@@ -81,6 +87,9 @@ permalink: "/"
       <div class="form-text small mt-2" data-i18n="msg_geo_hint">Filters species based on your current location.</div>
     </div>
 
+    <details class="advanced-settings" id="advancedSettings">
+      <summary><i class="bi bi-sliders me-2"></i>Opzioni avanzate</summary>
+      <div class="pt-3">
     <div class="row g-3">
       <div class="col-12">
         <label for="uiLangSelect" class="form-label" data-i18n="lbl_ui_lang">App Language</label>
@@ -266,6 +275,9 @@ permalink: "/"
     <div class="form-text small mb-3" data-i18n="msg_models_hint">The models this app runs, and where their files come from.</div>
     <div id="modelInfo" class="model-info"></div>
     
+      </div>
+    </details>
+
     <div class="d-grid mt-4">
       <button type="button" class="btn btn-secondary" id="settingsCloseBottom" data-i18n="btn_close">Close</button>
     </div>
