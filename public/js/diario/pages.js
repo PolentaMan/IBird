@@ -456,6 +456,7 @@
 
     fillPlaces([...new Set(obs.map(o => sessions.get(o.sessionId)).filter(Boolean))]);
     rangeMap(sci, []);
+    speciesSound(sci);
     if (!obs.length) document.getElementById("sessionsSection").classList.add("d-none");
     curiosities(sci);
     worldMap(sci);
@@ -508,6 +509,24 @@
     const kind = d.kind === "introduzione" ? "Introduzione della voce" : "Sezione «Descrizione» della voce";
     renderSex(sci, d);
     box.innerHTML = body + `<p class="small text-muted mt-2 mb-0">${kind} <a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.title)}</a> di Wikipedia${note}. Testo disponibile secondo la licenza <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.it" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>`;
+  }
+
+  /* ---------------- il verso ---------------- */
+
+  async function speciesSound(sci) {
+    const box = document.getElementById("spSound");
+    let s = null;
+    try { s = await DiarioInfo.speciesSound(sci); } catch { s = null; }
+    if (!s) {
+      box.innerHTML = `<p class="small text-muted mb-0">${navigator.onLine ? "Nessuna registrazione libera trovata per questa specie." : "Serve la connessione per ascoltare il verso."}</p>`;
+      return;
+    }
+    box.innerHTML = `<audio controls preload="none" src="${esc(s.url)}"></audio>
+      <div class="small text-muted mt-1">${esc(s.title)} · ${esc(s.author || "autore sconosciuto")}${s.license ? `, ${esc(s.license)}` : ""} · <a href="${esc(s.page)}" target="_blank" rel="noopener">Wikimedia Commons</a></div>`;
+    box.querySelector("audio").addEventListener("error", () => {
+      box.innerHTML = `<p class="small text-muted mb-0">La registrazione trovata non si riesce a riprodurre su questo telefono.</p>`;
+      console.warn("Verso non riproducibile:", sci, s.url);
+    });
   }
 
   /* ---------------- maschio e femmina ---------------- */

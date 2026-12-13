@@ -124,6 +124,51 @@
     return res.url ? res : null;
   }
 
+  /**
+   * Il verso della specie: prima il file audio scelto su Wikidata per la specie (proprietà
+   * P51), poi una ricerca su Wikimedia Commons. Per iPhone si usa la versione MP3 che
+   * Commons prepara di ogni file audio. { url, page, title, author, license } o null.
+   */
+  async function speciesSound(sci) {
+    const key = `diario_sound_${sci}`;
+    const cached = cacheGet(key);
+    if (cached) return cached.url ? cached : null;
+    let files = [];
+    try {
+      const q = `SELECT ?a WHERE { ?i wdt:P225 "${sci.replace(/"/g, "")}"; wdt:P51 ?a } LIMIT 3`;
+      const r = await fetch(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`);
+      if (r.ok) files = (await r.json()).results.bindings.map(b => "File:" + decodeURIComponent(b.a.value.split("/").pop()).replace(/_/g, " "));
+    } catch { /* si prova con la ricerca */ }
+    const base = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=videoinfo&viprop=url|mime|derivatives|extmetadata";
+    const pick = (pages) => {
+      for (const p of pages) {
+        const vi = p.videoinfo?.[0];
+        // I file .ogg/.oga/.opus di Commons hanno spesso il tipo "application/ogg"
+        if (!vi || !/^audio\/|application\/ogg/.test(vi.mime || "")) continue;
+        const mp3 = (vi.derivatives || []).find(d => /audio\/mpeg/.test(d.type || ""));
+        const url = /audio\/(mpeg|mp4|x-wav|wav)/.test(vi.mime) ? vi.url : mp3?.src || null;
+        if (!url) continue;
+        const m = vi.extmetadata || {}, strip = (h) => String(h || "").replace(/<[^>]+>/g, "").trim();
+        return { url, page: vi.descriptionurl, title: p.title.replace(/^File:/, "").replace(/\.[a-z0-9]+$/i, ""), author: strip(m.Artist?.value).slice(0, 80), license: strip(m.LicenseShortName?.value) };
+      }
+      return null;
+    };
+    let res = null;
+    try {
+      if (files.length) {
+        const r = await fetch(`${base}&titles=${encodeURIComponent(files.join("|"))}`);
+        if (r.ok) res = pick(Object.values((await r.json()).query?.pages || {}));
+      }
+      if (!res) {
+        const search = `intitle:"${sci}" filetype:audio`;
+        const r = await fetch(`${base}&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch=${encodeURIComponent(search)}`);
+        if (r.ok) res = pick(Object.values((await r.json()).query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0)));
+      }
+    } catch { return null; }
+    cacheSet(key, res || {});
+    return res;
+  }
+
   async function gbifKey(sci) {
     const key = `diario_gbif_${sci}`;
     const cached = cacheGet(key);
@@ -167,5 +212,5 @@
     return run.catch(() => null);
   }
 
-  window.DiarioInfo = { description, gbifKey, placeName, sexPhoto, sexInfo };
+  window.DiarioInfo = { description, gbifKey, placeName, sexPhoto, sexInfo, speciesSound };
 })();
