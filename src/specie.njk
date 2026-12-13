@@ -20,6 +20,18 @@ leaflet: true
 
   <div class="row g-2 mb-4 text-center" id="spStats"></div>
 
+  <section class="mb-4" id="photoSection">
+    <h2 class="h6 text-uppercase text-muted fw-bold mb-1">Foto nelle stagioni</h2>
+    <div class="month-chips season-chips" id="seasonChips"></div>
+    <div class="season-strip" id="seasonPhotos"><div class="small text-muted">Cerco le foto…</div></div>
+    <div class="small text-muted mt-1">Foto da Wikimedia Commons; la stagione è quella della data dello scatto. Tocca una foto per ingrandirla.</div>
+  </section>
+
+  <div class="photo-viewer d-none" id="photoViewer" role="dialog" aria-modal="true">
+    <img id="photoViewerImg" alt="">
+    <div class="photo-viewer-credit" id="photoViewerCredit"></div>
+  </div>
+
   <section class="mb-4" id="soundSection">
     <h2 class="h6 text-uppercase text-muted fw-bold mb-1">Il suo verso</h2>
     <div id="spSound"><div class="small text-muted">Cerco una registrazione…</div></div>

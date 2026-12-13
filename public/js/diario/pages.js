@@ -466,6 +466,7 @@
     fillPlaces([...new Set(obs.map(o => sessions.get(o.sessionId)).filter(Boolean))]);
     rangeMap(sci, []);
     speciesSound(sci);
+    seasonGallery(sci);
     if (!obs.length) document.getElementById("sessionsSection").classList.add("d-none");
     curiosities(sci);
     worldMap(sci);
@@ -536,6 +537,39 @@
       box.innerHTML = `<p class="small text-muted mb-0">La registrazione trovata non si riesce a riprodurre su questo telefono.</p>`;
       console.warn("Verso non riproducibile:", sci, s.url);
     });
+  }
+
+  /* ---------------- foto nelle stagioni ---------------- */
+
+  async function seasonGallery(sci) {
+    const strip = document.getElementById("seasonPhotos"), chips = document.getElementById("seasonChips");
+    let photos;
+    try { photos = await DiarioInfo.seasonPhotos(sci); }
+    catch { strip.innerHTML = `<div class="small text-muted">Foto non disponibili senza rete.</div>`; return; }
+    if (!photos.length) { document.getElementById("photoSection").classList.add("d-none"); return; }
+    const names = [["tutte", "Tutte"], ["primavera", "Primavera"], ["estate", "Estate"], ["autunno", "Autunno"], ["inverno", "Inverno"]]
+      .filter(([k]) => k === "tutte" || photos.some(p => p.season === k));
+    let current = "tutte";
+    const credit = (p) => `${esc(p.author || "autore sconosciuto")}${p.license ? `, ${esc(p.license)}` : ""}`;
+    const label = (k) => names.find(n => n[0] === k)?.[1] || "";
+    const show = () => {
+      chips.innerHTML = names.length > 2 ? names.map(([k, n]) => `<button type="button" class="month-chip${k === current ? " active" : ""}" data-season="${k}">${n}</button>`).join("") : "";
+      const list = current === "tutte" ? photos : photos.filter(p => p.season === current);
+      strip.innerHTML = list.map((p, i) => `<figure data-i="${photos.indexOf(p)}"><img src="${esc(p.url)}" alt="" loading="lazy">
+        <figcaption>${p.season ? `<strong>${label(p.season)}</strong> · ` : ""}${credit(p)}</figcaption></figure>`).join("");
+      strip.scrollLeft = 0;
+    };
+    chips.addEventListener("click", (e) => { const b = e.target.closest("[data-season]"); if (b) { current = b.dataset.season; show(); } });
+    const viewer = document.getElementById("photoViewer");
+    strip.addEventListener("click", (e) => {
+      const f = e.target.closest("figure[data-i]"); if (!f) return;
+      const p = photos[Number(f.dataset.i)];
+      document.getElementById("photoViewerImg").src = p.url;
+      document.getElementById("photoViewerCredit").innerHTML = `${p.season ? label(p.season) + " · " : ""}Foto: ${credit(p)} · <a href="${esc(p.page)}" target="_blank" rel="noopener">Wikimedia Commons</a>`;
+      viewer.classList.remove("d-none");
+    });
+    viewer.addEventListener("click", (e) => { if (e.target.tagName !== "A") viewer.classList.add("d-none"); });
+    show();
   }
 
   /* ---------------- maschio e femmina ---------------- */
