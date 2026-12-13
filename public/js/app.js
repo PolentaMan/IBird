@@ -1356,7 +1356,7 @@ function renderDetections(pooled) {
     container.innerHTML = `
       <div class="col-12 text-center text-muted py-5">
         <i class="bi bi-soundwave fs-1 d-block mb-3 opacity-25"></i>
-        <p>${t("msg_no_detections", Math.round(detectionThreshold * 100))}</p>
+        <p class="small mb-0">${t("msg_no_detections", Math.round(detectionThreshold * 100))}</p>
       </div>
     `;
     return;
