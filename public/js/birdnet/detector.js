@@ -288,7 +288,10 @@ class Detector {
     if (this.session !== s) return;
     const ms = performance.now() - t0;
     s.lastCycleMs = ms + MIN_DELAY_MS;
-    this.onResult?.({ detections: this._detections(s, scores, start / SR), candidates: this._candidates(scores), ms });
+    // AviSound: l'audio di questa finestra con 1 s prima (32 kHz), per le registrazioni da tenere
+    const from = Math.max(start - SR, s.written - s.ring.length, 0);
+    const clip = { samples: this._read(s, from, start + WINDOW), sampleRate: SR };   // (audio è già passato al worker)
+    this.onResult?.({ detections: this._detections(s, scores, start / SR), candidates: this._candidates(scores), clip, ms });
     s.busy = false;
     this._pump(s);
   }

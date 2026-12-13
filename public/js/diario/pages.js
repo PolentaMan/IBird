@@ -62,6 +62,7 @@
     document.getElementById("speciesFilter").oninput = renderSpecies;
     renderAll();
     initSettings();
+    document.getElementById("clipsZip").onclick = exportClipsZip;
     initBackup();
     if (location.hash === "#da-confermare") document.getElementById("da-confermare").scrollIntoView();
   }
@@ -70,6 +71,109 @@
     renderPending();
     renderCalendar();
     renderSpecies();
+    renderClips();
+  }
+
+  /* ---------------- registrazioni ---------------- */
+
+  const urls = [];
+  function audioUrl(blob) { const u = URL.createObjectURL(blob); urls.push(u); return u; }
+  function freeUrls() { while (urls.length) URL.revokeObjectURL(urls.pop()); }
+
+  async function attachPendingAudio(box) {
+    for (const el of box.querySelectorAll(".pending-audio")) {
+      const c = await DiarioDB.clip(el.dataset.clip).catch(() => null);
+      if (!c) continue;
+      const o = data.obs.find(x => x.id === c.id);
+      const { wav } = DiarioClips.buildWav(c, o, data.sessions.find(s => s.id === c.sessionId));
+      el.innerHTML = `<audio controls preload="none" src="${audioUrl(wav)}"></audio><div class="small text-muted">Riascolta il verso registrato (${(c.samples.length / c.sampleRate).toFixed(0)} s) prima di decidere.</div>`;
+    }
+  }
+
+  async function renderClips() {
+    const list = document.getElementById("clipsList");
+    if (!list) return;
+    freeUrls();
+    const clips = (await DiarioDB.allClips()).sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
+    const sess = new Map(data.sessions.map(s => [s.id, s]));
+    document.getElementById("clipsCount").textContent = clips.length || "";
+    const total = clips.reduce((n, c) => n + (c.size || 0), 0);
+    document.getElementById("clipsInfo").textContent = clips.length
+      ? `${clips.length} ${clips.length === 1 ? "registrazione" : "registrazioni"}, ${(total / 1048576).toFixed(1)} MB sul telefono.`
+      : "";
+    document.getElementById("clipsZip").disabled = !clips.length;
+    if (!clips.length) {
+      const mode = DiarioDB.settings().clips;
+      list.innerHTML = `<p class="small text-muted mb-0">${mode === "uncertain" || mode === "all" ? "Nessuna registrazione ancora: arriveranno con le prossime uscite." : "Le registrazioni sono spente: attivale in Impostazioni e backup."}</p>`;
+      return;
+    }
+    const label = { pending: "da confermare", confirmed: "confermata", rejected: "scartata" };
+    list.innerHTML = clips.map(c => {
+      const o = data.obs.find(x => x.id === c.id);
+      const s = sess.get(c.sessionId);
+      const status = o?.status || "pending";
+      const name = status === "confirmed" ? o.name : c.name;
+      const d = new Date(c.recordedAt);
+      return `<div class="clip-item" data-id="${esc(c.id)}">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div style="min-width:0">
+            <div class="fw-semibold text-truncate">${esc(name)}</div>
+            <div class="small text-muted"><span class="clip-status ${status}">${label[status]}</span> ${fmtShort.format(d)}, ${fmtTime.format(d)} · ${pct(c.score)}${s?.place ? ` · ${esc(s.place)}` : ""}</div>
+            ${o?.chosenFrom ? `<div class="small text-muted">proposta: ${esc(c.name)}</div>` : ""}
+          </div>
+          <div class="d-flex gap-1 flex-shrink-0">
+            <button class="btn btn-sm btn-outline-primary" data-c="play" aria-label="Ascolta"><i class="bi bi-play-fill"></i></button>
+            <button class="btn btn-sm btn-outline-primary" data-c="share" aria-label="Condividi"><i class="bi bi-share"></i></button>
+            <button class="btn btn-sm btn-outline-danger" data-c="del" aria-label="Elimina"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>
+        <div class="clip-player"></div>
+      </div>`;
+    }).join("");
+    list.querySelectorAll("button[data-c]").forEach(btn => btn.onclick = async () => {
+      const item = btn.closest("[data-id]"), id = item.dataset.id;
+      const c = clips.find(x => x.id === id);
+      const o = data.obs.find(x => x.id === id);
+      const built = DiarioClips.buildWav(c, o, sess.get(c.sessionId));
+      if (btn.dataset.c === "play") {
+        const box = item.querySelector(".clip-player");
+        if (!box.firstChild) box.innerHTML = `<audio controls autoplay src="${audioUrl(built.wav)}"></audio>`;
+      } else if (btn.dataset.c === "share") {
+        const m = built.meta;
+        const where = m.location ? `${m.location.place ? m.location.place + " " : ""}(${m.location.lat.toFixed(5)}, ${m.location.lon.toFixed(5)})` : "luogo non disponibile";
+        const what = m.final ? `${m.final.name} (${m.final.sci})` : `${m.predicted.name}? (${m.predicted.sci}, da confermare)`;
+        await DiarioClips.share(built.wav, built.name, `${what} – ${m.recordedAtLocal} – ${where}. Registrato con AviSound, identificazione BirdNET+ V3.0 ${pct(m.predicted.score)}.`);
+      } else if (btn.dataset.c === "del") {
+        if (!confirm("Eliminare questa registrazione? La specie resta nel diario.")) return;
+        await DiarioDB.deleteClip(id);
+        renderClips();
+      }
+    });
+  }
+
+  async function exportClipsZip() {
+    const btn = document.getElementById("clipsZip");
+    btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = "Preparo lo ZIP…";
+    try {
+      const clips = await DiarioDB.allClips();
+      const sess = new Map(data.sessions.map(s => [s.id, s]));
+      const files = [], rows = [DiarioClips.CSV_COLS.join(",")], metas = [];
+      const used = new Set();
+      for (const c of clips) {
+        const built = DiarioClips.buildWav(c, data.obs.find(x => x.id === c.id), sess.get(c.sessionId));
+        let name = built.name, k = 2;
+        while (used.has(name)) name = built.name.replace(/\.wav$/, `_${k++}.wav`);
+        used.add(name);
+        files.push({ name: `audio/${name}`, data: built.wav });
+        rows.push(DiarioClips.csvRow(`audio/${name}`, built.meta));
+        metas.push({ file: `audio/${name}`, ...built.meta });
+      }
+      files.push({ name: "metadata.csv", data: "\ufeff" + rows.join("\r\n") });
+      files.push({ name: "metadata.json", data: JSON.stringify(metas, null, 1) });
+      files.push({ name: "LEGGIMI.txt", data: "Registrazioni esportate da AviSound.\r\nAudio: WAV mono 16 bit, 32 kHz, dopo guadagno e filtro passa-alto dell'app; il primo secondo è contesto, l'analisi riguarda i 3 s successivi.\r\nIdentificazione: BirdNET+ V3.0 Global 10K (Cornell Lab of Ornithology e TU Chemnitz, Apache-2.0), con filtro geografico BirdNET+ Geomodel V4.0.\r\nstato_revisione: pending = non verificata; confirmed = confermata (automatica sopra soglia o dall'utente); rejected = scartata dall'utente.\r\nI metadati sono anche dentro ogni file WAV (chunk LIST/INFO, campo ICMT in JSON).\r\n" });
+      const zip = await DiarioClips.makeZip(files);
+      await DiarioClips.share(zip, `avisound-registrazioni-${DiarioDB.dayKey(new Date())}.zip`, "Registrazioni AviSound con metadati");
+    } finally { btn.disabled = false; btn.innerHTML = old; }
   }
 
   /* ---------------- da confermare ---------------- */
@@ -93,6 +197,7 @@
               <div class="small text-muted">${fmtShort.format(dayDate(o.day))}${o.time ? `, ${fmtTime.format(new Date(o.time))}` : ""}</div>
             </div>
           </div>
+          <div class="pending-audio" data-clip="${esc(o.id)}"></div>
           ${o.alts?.length ? `<div class="small text-muted mt-2 mb-1">Specie simili:</div>
           <div class="d-flex flex-wrap gap-1">${o.alts.map(a => `
             <button class="btn btn-sm btn-outline-secondary alt-btn" data-act="alt" data-sci="${esc(a.sci)}" data-name="${esc(a.name)}">${esc(a.name)} <span class="opacity-75">${pct(a.score)}</span></button>`).join("")}
@@ -103,6 +208,7 @@
           </div>
         </div>
       </div>`).join("");
+    attachPendingAudio(box);
     box.querySelectorAll("button[data-act]").forEach(btn => btn.onclick = async () => {
       const id = btn.closest("[data-id]").dataset.id;
       const o = data.obs.find(x => x.id === id);
@@ -242,6 +348,22 @@
     };
     a.oninput = () => slide(a); p.oninput = () => slide(p);
     show();
+
+    const CLIPS = {
+      none: "Nessun audio viene tenuto: si salvano solo specie, data e luogo.",
+      uncertain: "Tiene pochi secondi (circa 4) dei versi incerti, per riascoltarli prima di confermare e condividerli. Circa 250 KB l'uno.",
+      all: "Tiene pochi secondi del verso migliore di ogni specie trovata, anche quelle sicure: utile per uno studio. Circa 250 KB per specie a uscita.",
+    };
+    const showClips = () => {
+      const mode = DiarioDB.settings().clips || "none";
+      document.querySelectorAll("#clipsGroup .preset").forEach(b => b.classList.toggle("active", b.dataset.clips === mode));
+      document.getElementById("clipsText").textContent = CLIPS[mode];
+    };
+    document.querySelectorAll("#clipsGroup .preset").forEach(b => b.onclick = () => {
+      DiarioDB.saveSettings({ ...DiarioDB.settings(), clips: b.dataset.clips });
+      showClips(); renderClips();
+    });
+    showClips();
   }
 
   async function showStorage() {

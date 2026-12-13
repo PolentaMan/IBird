@@ -82,6 +82,7 @@
       });
       await DiarioDB.putSession({ ...session });
       await DiarioDB.putObservations(obs);
+      await saveClips(obs, cfg);
     } catch (e) {
       console.error("Diario: salvataggio non riuscito", e);
       dirty = true;
@@ -98,6 +99,25 @@
         if (session === s) renderPlace();
         DiarioDB.putSession({ ...s }).catch(() => {});
       });
+    }
+  }
+
+  /** Le registrazioni da tenere: solo quelle incerte, o di tutte le specie (impostazione). */
+  async function saveClips(obs, cfg) {
+    if (cfg.clips !== "uncertain" && cfg.clips !== "all") return;
+    const version = (document.getElementById("appVersionText")?.textContent || "").replace(/^\S+\s*/, "");
+    for (const o of obs) {
+      const sp = species.get(o.sci) || [...species.values()].find(x => `${session.id}|${x.sci}` === o.id);
+      if (!sp?.clip || !sp.clipDirty) continue;
+      if (cfg.clips === "uncertain" && o.status !== "pending") continue;
+      const c = sp.clip;
+      const pcm = DiarioClips.toInt16(c.samples);
+      await DiarioDB.putClip({
+        id: o.id, sessionId: session.id, sci: sp.sci, name: sp.name, score: Math.round(c.score * 1000) / 1000,
+        candidates: c.candidates, geoscore: sp.geoscore ?? null, recordedAt: c.recordedAt, sampleRate: c.sampleRate,
+        samples: pcm, settings: c.settings, appVersion: version, size: pcm.byteLength,
+      });
+      sp.clipDirty = false;
     }
   }
 
@@ -129,11 +149,13 @@
     }
     renderBanner([]);
     renderHistory([]);
+    askClipsOnce();
     await save();
   }
 
-  function onWindow(detections, candidates) {
+  function onWindow(detections, candidates, clip) {
     if (!session) return;
+    const keepClips = DiarioDB.settings().clips;
     const cfg = DiarioDB.settings();
     const nowIso = new Date().toISOString();
     const animals = detections.filter(d => !d.isSound && d.scientificName);
@@ -144,6 +166,15 @@
         sp = { sci: d.scientificName, name: cap(d.commonNameI18n || d.commonName), en: d.commonName,
                best: 0, windows: 0, first: nowIso, geoscore: d.geoscore, credit: d.photoCredit || null, alts: new Map(), manual: null };
         species.set(sp.sci, sp);
+      }
+      // Registrazione: la finestra in cui la specie ha il punteggio più alto finora
+      if (clip && (keepClips === "uncertain" || keepClips === "all") && d.confidence > (sp.clip?.score ?? 0)) {
+        sp.clip = {
+          samples: clip.samples, sampleRate: clip.sampleRate, score: d.confidence, recordedAt: nowIso,
+          candidates: candidates.filter(c => !c.isSound).slice(0, 5).map(c => ({ sci: c.scientificName, name: cap(c.commonNameI18n || c.commonName), score: Math.round(c.confidence * 1000) / 1000 })),
+          settings: typeof currentAudioSettings === "function" ? currentAudioSettings() : null,
+        };
+        sp.clipDirty = true;
       }
       sp.best = Math.max(sp.best, d.confidence);
       sp.windows += 1;
@@ -190,6 +221,20 @@
     el.innerHTML = `<i class="bi bi-journal-bookmark me-1" aria-hidden="true"></i>`
       + `Diario: <strong>${ok}</strong> ${ok === 1 ? "specie salvata" : "specie salvate"}`
       + (pend ? ` · <a href="${(window.PATH_PREFIX || "/")}diario/#da-confermare">${pend} da confermare</a>` : "");
+  }
+
+  /** La prima volta: chiede se tenere pochi secondi dei versi incerti. */
+  function askClipsOnce() {
+    const el = document.getElementById("clipsPrompt");
+    if (!el || DiarioDB.settings().clips != null) return;
+    el.classList.remove("d-none");
+    el.innerHTML = `<div class="fw-semibold mb-1"><i class="bi bi-mic me-1"></i>Tenere i versi incerti?</div>
+      <div class="small mb-2">Quando l'app non è sicura, può tenere <strong>pochi secondi</strong> di quel verso: li riascolti per confermare e, se vuoi, li condividi con la ricerca (iNaturalist, Xeno-canto). Restano solo sul telefono finché non decidi tu. Lo puoi cambiare nel Diario.</div>
+      <div class="d-flex gap-2"><button class="btn btn-sm btn-success" data-c="uncertain">Sì, tienili</button><button class="btn btn-sm btn-outline-secondary" data-c="none">No</button></div>`;
+    el.querySelectorAll("button").forEach(b => b.onclick = () => {
+      DiarioDB.saveSettings({ ...DiarioDB.settings(), clips: b.dataset.c });
+      el.classList.add("d-none");
+    });
   }
 
   /* ---------------- cronologia dell'uscita (pagina di ascolto) ---------------- */

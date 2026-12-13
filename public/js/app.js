@@ -502,10 +502,10 @@ function renderModelInfo() {
 }
 
 /** One analysed window: the list, the status line, and the species BirdBox may name boxes after. */
-function onDetections({ detections, candidates, ms }) {
+function onDetections({ detections, candidates, clip, ms }) {
   if (!isListening) return;
   renderDetections(detections);
-  window.Diario?.onWindow(detections, candidates || []);
+  window.Diario?.onWindow(detections, candidates || [], clip);
   updateStatus("status_listening_inference", Math.round(ms));
   birdBox()?.setHeard(detections.map(d => d.index));
 }
@@ -1917,3 +1917,11 @@ window.addEventListener("pagehide", () => {
     stopListening();
   }
 });
+
+/** AviSound: le regolazioni di ascolto in uso, salvate con ogni registrazione per la ricerca. */
+function currentAudioSettings() {
+  return {
+    threshold: detectionThreshold, sensitivity, inferenceRate, inputGain, highpassHz: rumbleFilterFreq,
+    geoFilter: !!(geoEnabled && geolocation), testFile: !!testFile,
+  };
+}
