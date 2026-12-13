@@ -1,0 +1,237 @@
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* Optional wider container */
+@media (min-width: 1200px) {
+  .container { max-width: 1500px; }
+}
+
+.navbar-logo { height: 32px; width: auto; }
+
+/* Status bar minimalist */
+.status-bar {
+  background: #121416;
+  color: #d6d9dd;
+  border-bottom: 1px solid #1e2226;
+}
+.status-bar #statusText {
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+.status-bar .btn-link {
+  color: #d6d9dd;
+}
+.status-bar .btn-link:hover,
+.status-bar .btn-link:focus {
+  color: #0d6efd;
+  text-decoration: none;
+}
+
+/* Settings toggle (single consolidated block) */
+.settings-toggle-btn {
+  width: 3rem;
+  height: 3rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  text-decoration: none;
+  border: none;
+  outline: none;
+  margin-right: 0.25rem;
+}
+.settings-toggle-btn:hover,
+.settings-toggle-btn:focus { color: #0d6efd; text-decoration: none; }
+.settings-toggle-btn:focus-visible {
+  box-shadow: 0 0 0 0.15rem rgba(13,110,253,0.45);
+}
+.settings-toggle-btn.active {
+  background-color: #0d6efd;
+  color: #fff;
+  border-color: #0d6efd;
+}
+
+/* Record button floating */
+.record-btn {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 3.0rem;
+  z-index: 1050;
+}
+
+/* Add recording (listening) state */
+.record-btn.recording {
+  background-color: #dc3545;
+  border-color: #dc3545;
+}
+.record-btn.recording:hover,
+.record-btn.recording:focus {
+  background-color: #bb2d3b;
+  border-color: #b02a37;
+}
+
+/* Disabled state for record button */
+.record-btn:disabled,
+.record-btn.disabled {
+  background-color: #6c757d;
+  border-color: #6c757d;
+  opacity: 0.65;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Ensure bottom space for button */
+main { padding-bottom: 4.5rem; }
+
+/* The app's version, below everything (the record button floats above it) */
+.app-version {
+  color: #8a8f98;
+  font-size: 0.75rem;
+  padding: 0.25rem 0 0.5rem;
+}
+
+/* Live spectrogram canvas */
+.live-spectrogram-canvas {
+  width: 100%;
+  height: 35vh; 
+  display: block;
+  background: #000;
+  image-rendering: pixelated;
+  cursor: crosshair;
+}
+.spectrogram-full {
+  width: 100%;
+  background: #020617;
+}
+.spectrogram-full .live-spectrogram-canvas { height: 35vh; }
+@media (min-width: 992px) {
+  .spectrogram-full .live-spectrogram-canvas { height: 35vh; }
+}
+
+/* Settings layout */
+.settings-grid {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 768px) {
+  .settings-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+
+.form-range-value { font-variant-numeric: tabular-nums; }
+
+.geo-status {
+  font-size: 0.875rem;
+  color: rgba(148,163,184,0.9);
+}
+
+.container > .row.text-center + .d-flex,
+.container > .row.text-center { margin-bottom: 1.5rem; }
+
+/* Drawer overlay */
+.settings-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15,23,42,0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+  z-index: 1040;
+}
+.settings-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Drawer panel */
+.settings-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100vh;
+  width: min(100%, 380px);
+  background: #ffffff;
+  box-shadow: none;
+  transform: translateX(100%);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  z-index: 3000; /* above record button */
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  overflow-y: auto;            /* vertical scroll */
+  overscroll-behavior: contain;/* prevent bounce chaining */
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;         /* sideways is the swipe that closes it (setupDrawerSwipe) */
+}
+.settings-drawer.open { 
+  transform: translateX(0); 
+  box-shadow: -16px 0 40px rgba(15,23,42,0.2);
+}
+.settings-drawer-header { margin-bottom: 1.25rem; }
+/* Links within the settings to another place in them */
+.settings-jump { text-decoration: none; white-space: nowrap; }
+.settings-jump:hover, .settings-jump:focus-visible { text-decoration: underline; }
+/* BirdBox section: greyed out while BirdBox is off, with a note saying so */
+.birdbox-settings { transition: opacity 0.2s; }   /* a fieldset: Bootstrap resets its border and padding */
+.birdbox-settings:disabled { opacity: 0.45; }
+.birdbox-off-note { color: #6c757d; background: #f8f9fa; border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
+.birdbox-off-note[hidden] { display: none; }
+.settings-drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* Dim / disable record button when drawer open (optional) */
+body.drawer-open .record-btn {
+  opacity: 0.35;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+/* Settings, Models: one card per model, its facts as label and value */
+.model-info dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.15rem 0.75rem; margin: 0; }
+.model-info dt { font-weight: normal; color: var(--bs-secondary-color); }
+.model-info dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.model-info code { font-size: 0.85em; color: inherit; }
+
+/* About: a model's citation, set off like a reference */
+.about-citation { border-left: 3px solid var(--bs-border-color); padding-left: 0.75rem; overflow-wrap: anywhere; }
+
+/* Live and Explore: the species photo's credit, under the card's text */
+/* At most two lines: a long name is cut at the end of the second (the full credit is its title) */
+.photo-credit { font-size: 0.7rem; margin-top: 0.35rem; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.photo-credit a { color: inherit; }
+
+/* ==========================================================================
+   Diario dei Canti
+   ========================================================================== */
+:root { --dc-green: #1d3a2a; --dc-green-2: #2f7d4f; --dc-cream: #f5eed6; --dc-amber: #eeb85a; }
+.app-header { background: var(--dc-green); }
+.app-header .nav-link { color: rgba(255,255,255,.75); border-radius: .5rem; padding: .35rem .6rem !important; }
+.app-header .nav-link.active { color: #fff; background: rgba(255,255,255,.12); }
+.navbar-logo { border-radius: 8px; }
+.diario-banner { margin-top: .35rem; color: var(--dc-green-2); }
+.diario-banner a { color: #b26a00; font-weight: 600; }
+
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-head span { text-align: center; font-size: .75rem; color: #8a8f94; padding-bottom: 2px; }
+.cal-day { aspect-ratio: 1; border: 0; border-radius: 10px; background: #f3f4f2; color: #9aa0a5;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; font-size: .9rem; padding: 0; }
+.cal-day small { font-size: .65rem; font-weight: 700; }
+.cal-day.has { background: #dcecdf; color: var(--dc-green); font-weight: 600; cursor: pointer; }
+.cal-day.today { outline: 2px solid var(--dc-amber); outline-offset: -2px; }
+.cal-day.sel { background: var(--dc-green-2); color: #fff; }
+.sp-chip { display: inline-block; padding: .2rem .6rem; border-radius: 999px; background: #eef3ee; color: var(--dc-green); text-decoration: none; font-size: .85rem; }
+.sp-chip:hover { background: #dcecdf; }
+.pending-photo { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; background: #eee; flex-shrink: 0; }
+.list-photo { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; background: #eee; flex-shrink: 0; }
+.alt-btn { border-radius: 999px; }
+.sp-photo { width: 104px; height: 104px; object-fit: cover; border-radius: 14px; background: #eee; flex-shrink: 0; }
+.sp-map { height: 260px; border-radius: 12px; overflow: hidden; background: #e9ecef; }
+.sp-desc p { margin-bottom: .6rem; line-height: 1.5; }
+.scheda .stat { min-height: 100%; }

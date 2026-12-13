@@ -1,0 +1,35 @@
+---
+title: Diario dei Canti – Info
+layout: layouts/base.njk
+permalink: "/about/"
+---
+
+<div class="container py-4" style="max-width: 760px">
+  <h1 class="h3 fw-bold mb-2">Diario dei Canti</h1>
+  <p class="lead text-muted">Riconosce gli uccelli dal canto e tiene da solo il diario delle tue uscite.</p>
+
+  <h2 class="h5 mt-4">Come funziona</h2>
+  <ol class="ps-3">
+    <li class="mb-2"><strong>Ascolta</strong>: tocca Avvia. Il telefono analizza il suono ogni secondo e mostra le specie che sente. L'audio non viene mai registrato né inviato da nessuna parte.</li>
+    <li class="mb-2"><strong>Diario automatico</strong>: mentre ascolti, l'app salva data, ora, posizione e specie trovate. Sopra il 70% la specie è salvata direttamente; tra 40% e 70% finisce in <em>Da confermare</em>, con le specie simili tra cui scegliere; sotto il 40% è ignorata. Le soglie si cambiano nella pagina Diario.</li>
+    <li class="mb-2"><strong>Calendario e schede</strong>: nel Diario vedi i giorni delle uscite e tutte le specie trovate. Ogni specie ha la sua scheda con la descrizione, la mappa dei punti in cui l'hai trovata e la mappa mondiale.</li>
+  </ol>
+
+  <h2 class="h5 mt-4">I tuoi dati</h2>
+  <p>Il diario resta solo su questo telefono, nella memoria del browser: nessun account e nessun server. Per non perderlo usa <em>Backup completo</em> nella pagina Diario. Se cancelli i dati del browser o disinstalli l'app senza backup, il diario si perde.</p>
+  <p>Per mostrare foto, descrizioni e mappe l'app chiede a servizi esterni solo il nome della specie o i riquadri della mappa: foto delle specie (BirdNET taxonomy API, Cornell Lab), Wikipedia, GBIF e OpenStreetMap. La tua posizione non viene inviata a nessuno.</p>
+
+  <h2 class="h5 mt-4">Riconoscimenti e licenze</h2>
+  <ul class="ps-3 small">
+    <li class="mb-2"><strong>Modelli di riconoscimento</strong>: BirdNET+ V3.0 e BirdNET+ Geomodel V4.0, del K. Lisa Yang Center for Conservation Bioacoustics (Cornell Lab of Ornithology) e della Chemnitz University of Technology. Licenza Apache 2.0, con la <a href="https://github.com/birdnet-team/birdnet-live-app/blob/main/ACCEPTABLE_USE.md" target="_blank" rel="noopener">politica d'uso responsabile</a> di BirdNET. Questa app è indipendente: non è un prodotto ufficiale di BirdNET né è approvata dai suoi autori.<br>
+      Kahl, S., Wood, C. M., Eibl, M., &amp; Klinck, H. (2021). BirdNET: A deep learning solution for avian diversity monitoring. <em>Ecological Informatics</em>, 61, 101236.</li>
+    <li class="mb-2"><strong>Codice di base</strong>: <a href="https://github.com/birdnet-team/real-time-pwa" target="_blank" rel="noopener">Real Time PWA</a> di BirdNET-Team, licenza MIT. Il diario, il calendario e le schede sono aggiunte di questa app.</li>
+    <li class="mb-2"><strong>Descrizioni</strong>: <a href="https://it.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a>, testo con licenza CC BY-SA 4.0; ogni scheda riporta il link alla voce.</li>
+    <li class="mb-2"><strong>Mappa mondiale</strong>: dati di occorrenza di <a href="https://www.gbif.org" target="_blank" rel="noopener">GBIF.org</a>.</li>
+    <li class="mb-2"><strong>Mappe</strong>: © collaboratori di <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>; libreria <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a> (BSD-2-Clause).</li>
+    <li class="mb-2"><strong>Esecuzione dei modelli</strong>: ONNX Runtime Web (MIT). Interfaccia: Bootstrap e Bootstrap Icons (MIT).</li>
+  </ul>
+
+  <h2 class="h5 mt-4">Limiti</h2>
+  <p class="small">I riconoscimenti sono stime del modello e possono sbagliare: verifica le osservazioni importanti. Su iPhone l'ascolto si interrompe quando lo schermo si spegne o cambi app; tienilo acceso durante l'uscita. Evita di pubblicare la posizione esatta di specie sensibili.</p>
+</div>

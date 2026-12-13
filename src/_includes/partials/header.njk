@@ -1,0 +1,24 @@
+<header class="navbar navbar-expand navbar-dark app-header">
+  <div class="container">
+    <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="{{ '/' | url }}">
+      <img src="{{ '/img/icon-192.png' | url }}" alt="" class="navbar-logo">
+      <span class="d-none d-sm-inline">Diario dei Canti</span>
+    </a>
+    <nav>
+      <ul class="navbar-nav gap-1">
+        <li class="nav-item">
+          <a class="nav-link{% if page.url == '/' %} active{% endif %}" href="{{ '/' | url }}"><i class="bi bi-mic me-1"></i>Ascolta</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link{% if page.url == '/diario/' or page.url == '/specie/' %} active{% endif %}" href="{{ '/diario/' | url }}"><i class="bi bi-journal-bookmark me-1"></i><span data-i18n="nav_diary">Diario</span></a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link{% if page.url == '/explore/' %} active{% endif %}" href="{{ '/explore/' | url }}" aria-label="Esplora"><i class="bi bi-compass"></i></a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link{% if page.url == '/about/' %} active{% endif %}" href="{{ '/about/' | url }}" aria-label="Info"><i class="bi bi-info-circle"></i></a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>

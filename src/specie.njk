@@ -1,0 +1,47 @@
+---
+title: Diario dei Canti – Scheda specie
+layout: layouts/base.njk
+permalink: "/specie/"
+leaflet: true
+---
+
+<div class="container py-4 diario scheda">
+  <a href="{{ '/diario/' | url }}" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Diario</a>
+
+  <div class="d-flex gap-3 align-items-center mt-3 mb-3">
+    <img id="spPhoto" class="sp-photo" alt="" src="{{ '/img/dummy.webp' | url }}">
+    <div style="min-width:0">
+      <h1 class="h4 mb-0" id="spName">—</h1>
+      <div class="fst-italic text-muted" id="spSci"></div>
+      <div class="small text-muted" id="spTaxon"></div>
+    </div>
+  </div>
+  <div id="spCredit" class="small text-muted mb-3"></div>
+
+  <div class="row g-2 mb-4 text-center" id="spStats"></div>
+
+  <section class="mb-4">
+    <h2 class="h6 text-uppercase text-muted fw-bold">Dove l'ho trovata</h2>
+    <div id="myMap" class="sp-map"></div>
+    <div id="myMapNote" class="small text-muted mt-1"></div>
+  </section>
+
+  <section class="mb-4">
+    <h2 class="h6 text-uppercase text-muted fw-bold">Descrizione</h2>
+    <div id="spDesc" class="sp-desc"><div class="text-muted small">Caricamento…</div></div>
+  </section>
+
+  <section class="mb-4">
+    <h2 class="h6 text-uppercase text-muted fw-bold">Nel mondo</h2>
+    <div id="worldMap" class="sp-map"></div>
+    <div class="small text-muted mt-1" id="worldNote">Osservazioni registrate su GBIF (Global Biodiversity Information Facility).</div>
+  </section>
+
+  <section class="mb-5">
+    <h2 class="h6 text-uppercase text-muted fw-bold">Le mie uscite</h2>
+    <div id="spSessions" class="list-group list-group-flush"></div>
+  </section>
+</div>
+
+<script src="{{ '/js/diario/pages.js' | url }}"></script>
+<script>document.addEventListener("DOMContentLoaded", () => DiarioPages.species());</script>

@@ -1,0 +1,345 @@
+/**
+ * Diario dei Canti – pagine "Diario" (calendario, da confermare, specie, backup)
+ * e "Scheda specie" (descrizione Wikipedia, mappa dei miei punti, mappa mondiale GBIF).
+ * Classic script: window.DiarioPages.
+ */
+(() => {
+  const PREFIX = window.PATH_PREFIX || "/";
+  const cap = (s) => (s ? String(s).charAt(0).toLocaleUpperCase("it-IT") + String(s).slice(1) : s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  const fmtDay = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const fmtShort = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short", year: "numeric" });
+  const fmtTime = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit" });
+  const fmtMonth = new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric" });
+  const dayDate = (key) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d); };
+  const photo = (sci) => `https://birdnet.cornell.edu/taxonomy/api/image/${encodeURIComponent(sci)}?size=medium`;
+  const PLACEHOLDER = `${PREFIX}img/dummy.webp`;
+  const speciesUrl = (sci) => `${PREFIX}specie/?sci=${encodeURIComponent(sci)}`;
+  const coords = (lat, lon) => (lat == null ? "posizione non disponibile" : `${lat.toFixed(4)}, ${lon.toFixed(4)}`);
+
+  /* ================================================================== */
+  /* Diario                                                              */
+  /* ================================================================== */
+
+  let month = new Date(); month.setDate(1);
+  let selectedDay = null;
+  let data = { sessions: [], obs: [] };
+
+  async function load() {
+    const [sessions, obs] = await Promise.all([DiarioDB.allSessions(), DiarioDB.allObservations()]);
+    data = { sessions, obs };
+  }
+
+  async function diary() {
+    await load();
+    // Si apre sull'ultimo mese con un'uscita
+    const confirmed = data.obs.filter(o => o.status === "confirmed");
+    if (confirmed.length) {
+      const last = confirmed.map(o => o.day).sort().pop();
+      const d = dayDate(last);
+      month = new Date(d.getFullYear(), d.getMonth(), 1);
+      selectedDay = last;
+    }
+    document.getElementById("calPrev").onclick = () => { month.setMonth(month.getMonth() - 1); renderCalendar(); };
+    document.getElementById("calNext").onclick = () => { month.setMonth(month.getMonth() + 1); renderCalendar(); };
+    document.getElementById("speciesFilter").oninput = renderSpecies;
+    renderAll();
+    initSettings();
+    initBackup();
+    if (location.hash === "#da-confermare") document.getElementById("da-confermare").scrollIntoView();
+  }
+
+  function renderAll() {
+    renderPending();
+    renderCalendar();
+    renderSpecies();
+  }
+
+  /* ---------------- da confermare ---------------- */
+
+  function renderPending() {
+    const box = document.getElementById("pendingList");
+    const sec = document.getElementById("da-confermare");
+    const list = data.obs.filter(o => o.status === "pending").sort((a, b) => (b.time || "").localeCompare(a.time || ""));
+    sec.classList.toggle("d-none", !list.length);
+    box.innerHTML = list.map(o => `
+      <div class="card border-0 shadow-sm pending-card" data-id="${esc(o.id)}">
+        <div class="card-body p-3">
+          <div class="d-flex gap-3">
+            <img class="pending-photo" src="${photo(o.sci)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${PLACEHOLDER}'">
+            <div style="min-width:0" class="flex-grow-1">
+              <div class="d-flex justify-content-between align-items-start">
+                <div class="fw-bold text-truncate">${esc(o.name)}?</div>
+                <span class="badge bg-warning-subtle text-warning-emphasis ms-2">${pct(o.best)}</span>
+              </div>
+              <div class="fst-italic small text-muted">${esc(o.sci)}</div>
+              <div class="small text-muted">${fmtShort.format(dayDate(o.day))}${o.time ? `, ${fmtTime.format(new Date(o.time))}` : ""}</div>
+            </div>
+          </div>
+          ${o.alts?.length ? `<div class="small text-muted mt-2 mb-1">Specie simili:</div>
+          <div class="d-flex flex-wrap gap-1">${o.alts.map(a => `
+            <button class="btn btn-sm btn-outline-secondary alt-btn" data-act="alt" data-sci="${esc(a.sci)}" data-name="${esc(a.name)}">${esc(a.name)} <span class="opacity-75">${pct(a.score)}</span></button>`).join("")}
+          </div>` : ""}
+          <div class="d-flex gap-2 mt-3">
+            <button class="btn btn-sm btn-success flex-grow-1" data-act="ok"><i class="bi bi-check-lg me-1"></i>Sì, è ${esc(o.name)}</button>
+            <button class="btn btn-sm btn-outline-danger" data-act="no"><i class="bi bi-x-lg me-1"></i>Scarta</button>
+          </div>
+        </div>
+      </div>`).join("");
+    box.querySelectorAll("button[data-act]").forEach(btn => btn.onclick = async () => {
+      const id = btn.closest("[data-id]").dataset.id;
+      const o = data.obs.find(x => x.id === id);
+      let patch;
+      if (btn.dataset.act === "ok") patch = { status: "confirmed", manual: true };
+      else if (btn.dataset.act === "no") patch = { status: "rejected", manual: true };
+      else patch = { status: "confirmed", manual: true, chosenFrom: o.sci, sci: btn.dataset.sci, name: btn.dataset.name, en: null, credit: null };
+      await DiarioDB.updateObservation(id, patch);
+      Object.assign(o, patch);
+      renderAll();
+    });
+  }
+
+  /* ---------------- calendario ---------------- */
+
+  function renderCalendar() {
+    document.getElementById("calTitle").textContent = fmtMonth.format(month);
+    const grid = document.getElementById("calGrid");
+    const byDay = new Map();
+    data.obs.filter(o => o.status === "confirmed").forEach(o => {
+      if (!byDay.has(o.day)) byDay.set(o.day, new Set());
+      byDay.get(o.day).add(o.sci);
+    });
+    const first = new Date(month);
+    const offset = (first.getDay() + 6) % 7;   // lunedì per primo
+    const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+    const today = DiarioDB.dayKey(new Date());
+    let html = "";
+    for (let i = 0; i < offset; i++) html += `<span></span>`;
+    for (let d = 1; d <= days; d++) {
+      const key = DiarioDB.dayKey(new Date(month.getFullYear(), month.getMonth(), d));
+      const n = byDay.get(key)?.size || 0;
+      const cls = ["cal-day", n ? "has" : "", key === today ? "today" : "", key === selectedDay ? "sel" : ""].join(" ");
+      html += `<button class="${cls}" data-day="${key}" ${n ? "" : "disabled"} aria-label="${d}${n ? `, ${n} specie` : ""}">
+        <span>${d}</span>${n ? `<small>${n}</small>` : ""}</button>`;
+    }
+    grid.innerHTML = html;
+    grid.querySelectorAll(".cal-day.has").forEach(b => b.onclick = () => { selectedDay = b.dataset.day; renderCalendar(); });
+    renderDay();
+  }
+
+  function renderDay() {
+    const box = document.getElementById("dayDetail");
+    if (!selectedDay) { box.innerHTML = `<p class="small text-muted text-center">Le uscite in cui hai trovato almeno una specie compaiono con il numero di specie. Tocca un giorno per vederle.</p>`; return; }
+    const sessions = data.sessions
+      .filter(s => DiarioDB.dayKey(new Date(s.start)) === selectedDay)
+      .sort((a, b) => a.start.localeCompare(b.start));
+    const parts = sessions.map(s => {
+      const obs = data.obs.filter(o => o.sessionId === s.id && o.status === "confirmed").sort((a, b) => b.best - a.best);
+      if (!obs.length) return "";
+      const end = s.end ? ` – ${fmtTime.format(new Date(s.end))}` : "";
+      return `<div class="card border-0 shadow-sm mb-2"><div class="card-body p-3">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div><div class="fw-semibold"><i class="bi bi-clock me-1"></i>${fmtTime.format(new Date(s.start))}${end}</div>
+          <div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>${coords(s.lat, s.lon)}</div></div>
+          <button class="btn btn-link btn-sm text-danger p-0" data-del="${esc(s.id)}" aria-label="Elimina uscita"><i class="bi bi-trash"></i></button>
+        </div>
+        <div class="d-flex flex-wrap gap-1">${obs.map(o => `<a class="sp-chip" href="${speciesUrl(o.sci)}">${esc(o.name)}</a>`).join("")}</div>
+      </div></div>`;
+    }).join("");
+    box.innerHTML = `<h3 class="h6 text-capitalize mb-2">${fmtDay.format(dayDate(selectedDay))}</h3>` + (parts || `<p class="small text-muted">Nessuna specie confermata.</p>`);
+    box.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+      if (!confirm("Eliminare questa uscita e le sue specie dal diario?")) return;
+      await DiarioDB.deleteSession(b.dataset.del);
+      await load();
+      renderAll();
+    });
+  }
+
+  /* ---------------- le mie specie ---------------- */
+
+  function speciesSummary(obs) {
+    const map = new Map();
+    obs.filter(o => o.status === "confirmed").forEach(o => {
+      let s = map.get(o.sci);
+      if (!s) { s = { sci: o.sci, name: o.name, days: new Set(), first: o.day, last: o.day, best: 0 }; map.set(o.sci, s); }
+      s.days.add(o.day);
+      if (o.day < s.first) s.first = o.day;
+      if (o.day > s.last) { s.last = o.day; s.name = o.name || s.name; }
+      s.best = Math.max(s.best, o.best || 0);
+    });
+    return [...map.values()];
+  }
+
+  function renderSpecies() {
+    const q = document.getElementById("speciesFilter").value.trim().toLowerCase();
+    const all = speciesSummary(data.obs).sort((a, b) => b.last.localeCompare(a.last) || a.name.localeCompare(b.name, "it"));
+    document.getElementById("speciesCount").textContent = all.length ? `${all.length} ${all.length === 1 ? "specie" : "specie"}` : "";
+    const list = all.filter(s => !q || s.name.toLowerCase().includes(q) || s.sci.toLowerCase().includes(q));
+    const box = document.getElementById("speciesList");
+    if (!all.length) {
+      box.innerHTML = `<p class="small text-muted text-center py-3">Ancora nessuna specie. Vai su <a href="${PREFIX}">Ascolta</a>, tocca Avvia e le specie riconosciute arriveranno qui da sole.</p>`;
+      return;
+    }
+    box.innerHTML = list.map(s => `
+      <a class="list-group-item list-group-item-action d-flex gap-3 align-items-center px-0" href="${speciesUrl(s.sci)}">
+        <img class="list-photo" src="${photo(s.sci)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${PLACEHOLDER}'">
+        <div class="flex-grow-1" style="min-width:0">
+          <div class="fw-semibold text-truncate">${esc(s.name)}</div>
+          <div class="small text-muted fst-italic text-truncate">${esc(s.sci)}</div>
+        </div>
+        <div class="text-end small text-muted flex-shrink-0">
+          <div>${s.days.size} ${s.days.size === 1 ? "giorno" : "giorni"}</div>
+          <div>${fmtShort.format(dayDate(s.last))}</div>
+        </div>
+      </a>`).join("") || `<p class="small text-muted py-2">Nessuna specie trovata.</p>`;
+  }
+
+  /* ---------------- impostazioni e backup ---------------- */
+
+  function initSettings() {
+    const cfg = DiarioDB.settings();
+    const a = document.getElementById("autoSaveRange"), p = document.getElementById("pendingRange");
+    const av = document.getElementById("autoSaveValue"), pv = document.getElementById("pendingValue");
+    a.value = Math.round(cfg.autoSave * 100); p.value = Math.round(cfg.pending * 100);
+    const show = () => { av.textContent = `${a.value}%`; pv.textContent = `${p.value}%`; };
+    const save = (changed) => {
+      let hi = +a.value, lo = +p.value;
+      if (lo > hi - 5) { if (changed === a) { lo = hi - 5; p.value = lo; } else { hi = lo + 5; a.value = hi; } }
+      DiarioDB.saveSettings({ ...DiarioDB.settings(), autoSave: hi / 100, pending: lo / 100 });
+      show();
+    };
+    a.oninput = () => save(a); p.oninput = () => save(p);
+    show();
+  }
+
+  function download(name, text, type) {
+    const blob = new Blob([text], { type });
+    const url = URL.createObjectURL(blob);
+    const link = Object.assign(document.createElement("a"), { href: url, download: name });
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
+  function initBackup() {
+    const msg = document.getElementById("backupMsg");
+    const stamp = () => DiarioDB.dayKey(new Date());
+    document.getElementById("exportJson").onclick = async () => {
+      const all = await DiarioDB.exportAll();
+      download(`diario-canti-backup-${stamp()}.json`, JSON.stringify(all, null, 1), "application/json");
+    };
+    document.getElementById("exportCsv").onclick = async () => {
+      await load();
+      const sess = new Map(data.sessions.map(s => [s.id, s]));
+      const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const rows = [["data", "ora_inizio", "ora_fine", "nome", "nome_scientifico", "punteggio", "stato", "latitudine", "longitudine"]];
+      data.obs.filter(o => o.status !== "rejected").sort((a, b) => (a.time || "").localeCompare(b.time || "")).forEach(o => {
+        const s = sess.get(o.sessionId) || {};
+        rows.push([o.day, s.start ? fmtTime.format(new Date(s.start)) : "", s.end ? fmtTime.format(new Date(s.end)) : "",
+          o.name, o.sci, (o.best * 100).toFixed(0), o.status === "confirmed" ? "confermata" : "da confermare", o.lat ?? "", o.lon ?? ""]);
+      });
+      download(`diario-canti-${stamp()}.csv`, "﻿" + rows.map(r => r.map(q).join(";")).join("\r\n"), "text/csv");
+    };
+    document.getElementById("importJson").onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const res = await DiarioDB.importAll(JSON.parse(await file.text()));
+        msg.textContent = `Backup ripristinato: ${res.sessions} uscite, ${res.observations} osservazioni.`;
+        await load(); renderAll();
+      } catch (err) {
+        msg.textContent = `Non sono riuscito a leggere il file: ${err.message}`;
+      }
+      e.target.value = "";
+    };
+  }
+
+  /* ================================================================== */
+  /* Scheda specie                                                       */
+  /* ================================================================== */
+
+  async function species() {
+    const sci = new URLSearchParams(location.search).get("sci");
+    if (!sci) { location.href = `${PREFIX}diario/`; return; }
+    const obs = (await DiarioDB.observationsBySpecies(sci)).filter(o => o.status === "confirmed");
+    const sessions = new Map((await DiarioDB.allSessions()).map(s => [s.id, s]));
+    const name = cap(obs.slice().sort((a, b) => b.day.localeCompare(a.day))[0]?.name) || sci;
+    document.title = `${name} – Diario dei Canti`;
+    document.getElementById("spName").textContent = name;
+    document.getElementById("spSci").textContent = sci;
+    const img = document.getElementById("spPhoto");
+    img.onerror = () => { img.onerror = null; img.src = PLACEHOLDER; document.getElementById("spCredit").textContent = ""; };
+    img.src = photo(sci);
+    const credit = obs.find(o => o.credit)?.credit;
+    if (credit) document.getElementById("spCredit").innerHTML = `Foto: ${esc(credit.author)}${credit.license ? ` (${esc(credit.license)})` : ""}${credit.source ? `, ${esc(credit.source)}` : ""}`;
+
+    // Numeri
+    const days = [...new Set(obs.map(o => o.day))].sort();
+    const stat = (label, value) => `<div class="col-4"><div class="stat p-2 rounded-3 bg-light"><div class="fw-bold">${value}</div><div class="small text-muted">${label}</div></div></div>`;
+    document.getElementById("spStats").innerHTML = days.length
+      ? stat("prima volta", fmtShort.format(dayDate(days[0]))) + stat("ultima volta", fmtShort.format(dayDate(days[days.length - 1]))) + stat(days.length === 1 ? "giorno" : "giorni", days.length)
+      : `<div class="col-12 small text-muted">Non è ancora nel tuo diario.</div>`;
+
+    // Le mie uscite
+    document.getElementById("spSessions").innerHTML = obs.slice().sort((a, b) => (b.time || b.day).localeCompare(a.time || a.day)).map(o => {
+      const s = sessions.get(o.sessionId);
+      return `<div class="list-group-item px-0 d-flex justify-content-between">
+        <div><div class="text-capitalize">${fmtDay.format(dayDate(o.day))}</div>
+        <div class="small text-muted">${s ? fmtTime.format(new Date(s.start)) : ""} · ${coords(o.lat, o.lon)}</div></div>
+        <span class="small text-muted">${pct(o.best)}</span></div>`;
+    }).join("");
+
+    myMap(obs);
+    worldMap(sci);
+    description(sci);
+    DiarioInfo.gbifKey(sci).then(k => {
+      if (k && (k.order || k.family)) document.getElementById("spTaxon").textContent = [k.order, k.family].filter(Boolean).join(" · ");
+    }).catch(() => {});
+  }
+
+  const OSM = { url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' };
+
+  function myMap(obs) {
+    const pts = obs.filter(o => o.lat != null);
+    const note = document.getElementById("myMapNote");
+    const el = document.getElementById("myMap");
+    if (!window.L) { el.remove(); note.textContent = "Mappa non disponibile senza connessione."; return; }
+    if (!pts.length) { el.remove(); note.textContent = "Nessuna posizione salvata per questa specie (il GPS era spento o non ha risposto)."; return; }
+    const map = L.map(el, { scrollWheelZoom: false });
+    L.tileLayer(OSM.url, { maxZoom: 18, attribution: OSM.attribution }).addTo(map);
+    const markers = pts.map(o => L.circleMarker([o.lat, o.lon], { radius: 8, color: "#fff", weight: 2, fillColor: "#2f7d4f", fillOpacity: 0.95 })
+      .bindPopup(`${fmtShort.format(dayDate(o.day))}<br>${pct(o.best)}`).addTo(map));
+    const group = L.featureGroup(markers);
+    if (pts.length === 1) map.setView([pts[0].lat, pts[0].lon], 14);
+    else map.fitBounds(group.getBounds().pad(0.3), { maxZoom: 15 });
+    note.textContent = `${pts.length} ${pts.length === 1 ? "punto" : "punti"}. Le posizioni restano solo sul tuo telefono.`;
+  }
+
+  async function worldMap(sci) {
+    const el = document.getElementById("worldMap");
+    const note = document.getElementById("worldNote");
+    if (!window.L) { el.remove(); note.textContent = "Mappa non disponibile senza connessione."; return; }
+    let k;
+    try { k = await DiarioInfo.gbifKey(sci); } catch { k = null; }
+    if (!k) { el.remove(); note.textContent = "Mappa mondiale non disponibile (serve la connessione, oppure GBIF non conosce questo nome)."; return; }
+    const map = L.map(el, { scrollWheelZoom: false, worldCopyJump: true, minZoom: 0 }).setView([30, 10], 1);
+    L.tileLayer(OSM.url, { maxZoom: 8, attribution: OSM.attribution }).addTo(map);
+    L.tileLayer(`https://api.gbif.org/v2/map/occurrence/density/{z}/{x}/{y}@1x.png?taxonKey=${k.key}&srs=EPSG:3857&bin=hex&hexPerTile=30&style=classic.poly`, {
+      maxZoom: 8, opacity: 0.85, attribution: `<a href="https://www.gbif.org/species/${k.key}" target="_blank" rel="noopener">GBIF</a>`,
+    }).addTo(map);
+    note.innerHTML = `Dove la specie è stata osservata nel mondo, dai dati aperti di <a href="https://www.gbif.org/species/${k.key}" target="_blank" rel="noopener">GBIF</a>. Colori più intensi = più osservazioni.`;
+  }
+
+  async function description(sci) {
+    const box = document.getElementById("spDesc");
+    let d = null;
+    try { d = await DiarioInfo.description(sci); } catch { d = null; }
+    if (!d) { box.innerHTML = `<p class="small text-muted">Descrizione non disponibile (serve la connessione la prima volta che apri la scheda).</p>`; return; }
+    const body = d.blocks.map(b => (b.h ? `<h3 class="h6 mt-3 mb-1">${esc(b.h)}</h3>` : `<p>${esc(b.p)}</p>`)).join("");
+    const note = d.lang === "en" ? " (voce in inglese: quella italiana non c'è o non ha una descrizione)" : "";
+    const kind = d.kind === "introduzione" ? "Introduzione della voce" : "Sezione «Descrizione» della voce";
+    box.innerHTML = body + `<p class="small text-muted mt-2 mb-0">${kind} <a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.title)}</a> di Wikipedia${note}. Testo disponibile secondo la licenza <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.it" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>`;
+  }
+
+  window.DiarioPages = { diary, species };
+})();

@@ -1,0 +1,67 @@
+---
+title: Diario dei Canti – Il mio diario
+layout: layouts/base.njk
+permalink: "/diario/"
+leaflet: false
+---
+
+<div class="container py-4 diario">
+
+  <section id="da-confermare" class="mb-4 d-none">
+    <h2 class="h5 mb-1"><i class="bi bi-question-circle me-1" aria-hidden="true"></i>Da confermare</h2>
+    <p class="small text-muted mb-3">Riconoscimenti incerti. Tocca la specie giusta, oppure scarta.</p>
+    <div id="pendingList" class="d-grid gap-2"></div>
+  </section>
+
+  <section class="mb-4">
+    <div class="d-flex align-items-center justify-content-between mb-2">
+      <button class="btn btn-link text-secondary p-1" id="calPrev" aria-label="Mese precedente"><i class="bi bi-chevron-left fs-5"></i></button>
+      <h2 class="h5 mb-0 text-capitalize" id="calTitle">—</h2>
+      <button class="btn btn-link text-secondary p-1" id="calNext" aria-label="Mese successivo"><i class="bi bi-chevron-right fs-5"></i></button>
+    </div>
+    <div class="cal-grid cal-head" aria-hidden="true">
+      <span>L</span><span>M</span><span>M</span><span>G</span><span>V</span><span>S</span><span>D</span>
+    </div>
+    <div class="cal-grid" id="calGrid" role="grid"></div>
+    <div id="dayDetail" class="mt-3"></div>
+  </section>
+
+  <section class="mb-4">
+    <div class="d-flex justify-content-between align-items-baseline mb-2">
+      <h2 class="h5 mb-0"><i class="bi bi-feather me-1" aria-hidden="true"></i>Le mie specie</h2>
+      <span class="small text-muted" id="speciesCount"></span>
+    </div>
+    <input type="search" class="form-control form-control-sm mb-2" id="speciesFilter" placeholder="Cerca una specie…" aria-label="Cerca una specie">
+    <div id="speciesList" class="list-group list-group-flush"></div>
+  </section>
+
+  <section class="mb-5">
+    <h2 class="h5 mb-2"><i class="bi bi-gear me-1" aria-hidden="true"></i>Impostazioni e backup</h2>
+
+    <div class="p-3 bg-light rounded-3 mb-3">
+      <div class="d-flex justify-content-between">
+        <label for="autoSaveRange" class="form-label mb-0">Salva direttamente da</label>
+        <span class="small fw-semibold" id="autoSaveValue">70%</span>
+      </div>
+      <input type="range" class="form-range" id="autoSaveRange" min="50" max="95" step="5">
+      <div class="d-flex justify-content-between mt-2">
+        <label for="pendingRange" class="form-label mb-0">"Da confermare" da</label>
+        <span class="small fw-semibold" id="pendingValue">40%</span>
+      </div>
+      <input type="range" class="form-range" id="pendingRange" min="35" max="90" step="5">
+      <div class="form-text small">Sotto la seconda soglia il riconoscimento viene ignorato. Una specie rara per la zona e il periodo finisce sempre tra quelle da confermare, e per il salvataggio diretto deve essere sentita almeno 2 volte nella stessa uscita. I punteggi di BirdNET non sono probabilità esatte: tienile come indicazione.</div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-outline-primary btn-sm" id="exportJson"><i class="bi bi-download me-1"></i>Backup completo</button>
+      <button class="btn btn-outline-primary btn-sm" id="exportCsv"><i class="bi bi-filetype-csv me-1"></i>Esporta CSV</button>
+      <label class="btn btn-outline-secondary btn-sm mb-0"><i class="bi bi-upload me-1"></i>Ripristina backup
+        <input type="file" id="importJson" accept="application/json,.json" hidden>
+      </label>
+    </div>
+    <div class="form-text small mt-2" id="backupMsg">I dati restano solo su questo telefono, dentro il browser. Fai un backup ogni tanto: se cancelli i dati del browser, il diario si perde.</div>
+  </section>
+</div>
+
+<script src="{{ '/js/diario/pages.js' | url }}"></script>
+<script>document.addEventListener("DOMContentLoaded", () => DiarioPages.diary());</script>
