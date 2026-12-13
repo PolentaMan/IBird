@@ -455,8 +455,8 @@
     }).join("");
 
     fillPlaces([...new Set(obs.map(o => sessions.get(o.sessionId)).filter(Boolean))]);
-    myMap(obs, sessions);
-    rangeMap(sci, obs);
+    rangeMap(sci, []);
+    if (!obs.length) document.getElementById("sessionsSection").classList.add("d-none");
     curiosities(sci);
     worldMap(sci);
     description(sci);

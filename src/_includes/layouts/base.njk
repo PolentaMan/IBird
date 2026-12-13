@@ -26,7 +26,7 @@
     {{ content | safe }}
   </main>
 
-  <footer class="app-version text-center small" id="appVersion"><span id="appVersionText">AviSound {{ app.version }}</span><span id="appOffline" class="d-none"> · <span data-i18n="lbl_offline">offline</span></span></footer>
+  <footer class="app-version text-center small" id="appVersion"><button type="button" class="reload-btn" id="reloadApp" aria-label="Aggiorna l'app"><i class="bi bi-arrow-clockwise"></i> Aggiorna</button> · <span id="appVersionText">AviSound {{ app.version }}</span><span id="appOffline" class="d-none"> · <span data-i18n="lbl_offline">offline</span></span></footer>
 
   <script src="{{ '/vendor/bootstrap/bootstrap.bundle.min.js' | url }}"></script>
   <script src="{{ '/js/colormaps.js' | url }}"></script>
@@ -70,6 +70,15 @@
         navigator.serviceWorker.register("{{ '/sw.js' | url }}").catch(console.error);
       });
     }
+
+    // Tasto Aggiorna: con l'app sulla schermata Home non c'è il tasto ricarica del browser.
+    // Cerca una nuova versione e ricarica la pagina.
+    document.getElementById('reloadApp')?.addEventListener('click', async (e) => {
+      if (document.querySelector('#recordButton.recording')) return;   // non durante l'ascolto
+      e.currentTarget.querySelector('i')?.classList.add('spin');
+      try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch { /* offline */ }
+      setTimeout(() => location.reload(), 400);
+    });
 
     // "offline" on the version line while the server cannot be reached: the page and the
     // app then come from the cache, and an update cannot arrive. A HEAD request, which the
