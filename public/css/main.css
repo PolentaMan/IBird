@@ -347,12 +347,12 @@ body:not(.research-on) #profileGroup { grid-template-columns: repeat(2, 1fr); }
 .hdr-btn i { font-size: .95rem; }
 .hdr-btn .spin { display: inline-block; animation: spin .8s linear infinite; }
 /* Il numero di versione resta solo fuori dalla pagina Ascolta */
-body:has(#recordButton) .app-version { display: none; }
-body:has(#recordButton) main { padding-bottom: 5.5rem; }
+/* Pagina Ascolta: i tasti Aggiorna e Log restano in basso, sopra il tasto Avvia */
+body:has(#recordButton) .app-version { padding-bottom: 7rem; }
 /* Pagina Ascolta: messaggio "nessun rilevamento" piccolo e discreto */
 #detectionsList > .text-center { padding-top: 1.2rem !important; padding-bottom: 1.2rem !important; }
 #detectionsList > .text-center .bi { font-size: 1.6rem !important; margin-bottom: .4rem !important; }
 /* Tasto Avvia un po' più in alto; a destra il posto per un tasto futuro */
-.record-btn { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 22px) !important; }
-.future-action { display: none; position: fixed; right: 1.2rem; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 22px); z-index: 1050; }
+.record-btn { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 30px) !important; }
+.future-action { display: none; position: fixed; right: 1.2rem; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 30px); z-index: 1050; }
 #detectionsList > .text-center p { font-size: .82rem; margin-bottom: 0; }
