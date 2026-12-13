@@ -145,7 +145,7 @@ class Detector {
    * (1-48), dal geomodello, su una griglia di `step` gradi. null se la specie non è nel
    * geomodello. { step, lats, lons, values: Float32Array (righe da nord a sud) }
    */
-  async rangeGrid(sci, week, step = 3) {
+  async rangeGrid(sci, week, step = 3, mask = null) {
     await this.loadGeo();
     const label = catalog.sci.indexOf(sci);
     if (label < 0) return null;
@@ -154,17 +154,20 @@ class Detector {
     const lats = [], lons = [];
     for (let la = 78 - step / 2; la > -58; la -= step) lats.push(la);
     for (let lo = -180 + step / 2; lo < 180; lo += step) lons.push(lo);
-    const n = lats.length * lons.length, values = new Float32Array(n), BATCH = 512;
-    for (let start = 0; start < n; start += BATCH) {
-      const m = Math.min(BATCH, n - start), data = new Float32Array(m * 3);
+    const n = lats.length * lons.length, values = new Float32Array(n), BATCH = 1024;
+    // AviSound: solo le celle sulle terre emerse (e vicino alla costa), se c'è la maschera: ~3 volte meno calcoli
+    const cells = [];
+    for (let k = 0; k < n; k++) if (!mask || mask[k]) cells.push(k);
+    for (let start = 0; start < cells.length; start += BATCH) {
+      const m = Math.min(BATCH, cells.length - start), data = new Float32Array(m * 3);
       for (let i = 0; i < m; i++) {
-        const k = start + i;
+        const k = cells[start + i];
         data[i * 3] = lats[Math.floor(k / lons.length)];
         data[i * 3 + 1] = lons[k % lons.length];
         data[i * 3 + 2] = week;
       }
       const r = await this.geoPool.run('column', { data, dims: [m, 3], col });
-      values.set(r.scores, start);
+      for (let i = 0; i < m; i++) values[cells[start + i]] = r.scores[i];
     }
     return { step, lats, lons, values };
   }

@@ -579,18 +579,27 @@
       if (!landRings) landRings = (await (await fetch(`${PREFIX}data/land.json`)).json()).rings;
     } catch { landRings = []; }
 
+    let run = 0;
     async function compute() {
+      const mine = ++run;
       document.getElementById("rangeWhen").textContent = month === now.getMonth() ? `adesso (${MONTH_NAMES[month]})` : MONTH_NAMES[month];
-      status.textContent = "Calcolo la mappa…"; status.classList.remove("d-none");
       const week = month * 4 + 2;
       try {
-        let grid = cache.get(week);
+        // 1) Già calcolata prima (anche in un'altra visita): subito
+        let grid = cache.get(week) || loadGrid(sci, week);
         if (!grid) {
+          status.textContent = "Calcolo la mappa…"; status.classList.remove("d-none");
           const d = await detector();
           if (!d) throw new Error("modello non disponibile");
-          grid = await d.rangeGrid(sci, week, 3);
-          cache.set(week, grid);
+          // 2) Prima una versione grossolana (veloce), poi quella fine
+          const coarse = await d.rangeGrid(sci, week, 6, landMask(6));
+          if (mine !== run) return;
+          if (coarse) { last = coarse; draw(canvas, coarse, points); status.classList.add("d-none"); }
+          grid = await d.rangeGrid(sci, week, 3, landMask(3));
+          if (mine !== run) return;
+          if (grid) saveGrid(sci, week, grid);
         }
+        if (grid) cache.set(week, grid);
         if (!grid) { status.textContent = "Questa specie non è nel modello geografico."; return; }
         last = grid;
         draw(canvas, grid, points);
@@ -604,6 +613,66 @@
       }
     }
     compute();
+  }
+
+  /** Le celle della griglia sulle terre emerse, allargate di una cella verso il mare. */
+  const masks = new Map();
+  function landMask(step) {
+    if (masks.has(step)) return masks.get(step);
+    if (!landRings?.length) return null;
+    const lons = Math.round(360 / step), rows = [];
+    for (let la = 78 - step / 2; la > -58; la -= step) rows.push(la);
+    const c = document.createElement("canvas");
+    const S = 4;   // 4 pixel per cella, per non perdere isole e penisole
+    c.width = lons * S; c.height = rows.length * S;
+    const x = c.getContext("2d");
+    const px = (lo) => ((lo + 180) / 360) * c.width, py = (la) => ((78 - la) / (rows.length * step)) * c.height;
+    x.beginPath();
+    for (const ring of landRings) for (let i = 0; i < ring.length; i += 2) {
+      const jump = i && Math.abs(ring[i] - ring[i - 2]) > 180;
+      (i && !jump ? x.lineTo : x.moveTo).call(x, px(ring[i]), py(ring[i + 1]));
+    }
+    x.fill("evenodd");
+    const img = x.getImageData(0, 0, c.width, c.height).data;
+    const land = new Uint8Array(lons * rows.length);
+    for (let r = 0; r < rows.length; r++) for (let q = 0; q < lons; q++) {
+      let hit = 0;
+      for (let dy = 0; dy < S && !hit; dy++) for (let dx = 0; dx < S && !hit; dx++) hit = img[(((r * S + dy) * c.width) + q * S + dx) * 4 + 3] > 0;
+      land[r * lons + q] = hit;
+    }
+    const mask = new Uint8Array(land.length);
+    for (let r = 0; r < rows.length; r++) for (let q = 0; q < lons; q++) {
+      let near = 0;
+      for (let dr = -1; dr <= 1 && !near; dr++) for (let dq = -1; dq <= 1 && !near; dq++) {
+        const rr = r + dr, qq = (q + dq + lons) % lons;
+        if (rr >= 0 && rr < rows.length) near = land[rr * lons + qq];
+      }
+      mask[r * lons + q] = near;
+    }
+    masks.set(step, mask);
+    return mask;
+  }
+
+  /** Le mappe calcolate restano sul telefono (1 byte per cella, ~5 KB l'una). */
+  function saveGrid(sci, week, g) {
+    try {
+      const q = new Uint8Array(g.values.length);
+      for (let i = 0; i < q.length; i++) q[i] = Math.round(Math.min(1, g.values[i]) * 255);
+      let s = ""; for (let i = 0; i < q.length; i += 8192) s += String.fromCharCode(...q.subarray(i, i + 8192));
+      localStorage.setItem(`avisound_range_${g.step}_${week}_${sci}`, btoa(s));
+    } catch { /* spazio pieno: si ricalcola */ }
+  }
+  function loadGrid(sci, week, step = 3) {
+    try {
+      const b = localStorage.getItem(`avisound_range_${step}_${week}_${sci}`);
+      if (!b) return null;
+      const bin = atob(b), values = new Float32Array(bin.length);
+      for (let i = 0; i < bin.length; i++) values[i] = bin.charCodeAt(i) / 255;
+      const lats = [], lons = [];
+      for (let la = 78 - step / 2; la > -58; la -= step) lats.push(la);
+      for (let lo = -180 + step / 2; lo < 180; lo += step) lons.push(lo);
+      return values.length === lats.length * lons.length ? { step, lats, lons, values } : null;
+    } catch { return null; }
   }
 
   function draw(canvas, grid, points) {
