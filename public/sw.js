@@ -8,7 +8,7 @@
    1. CONFIGURATION & VERSIONING
    ========================================================================== */
 
-const APP_VERSION = "v1.11.4";   // Increment on app code changes
+const APP_VERSION = "v1.11.5";   // Increment on app code changes
 const ORT_VERSION = "1.30.0";    // onnxruntime-web, which runs the models (package.json)
 
 const APP_CACHE_NAME = `birdnet-app-${APP_VERSION}`;

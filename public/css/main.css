@@ -382,3 +382,9 @@ body:has(#recordButton) main { padding-bottom: 5rem; }
 .brand-logo { width: 32px; height: 32px; border-radius: 9px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.18); }
 .app-header .brand { color: #fff; font-size: 1.3rem; font-weight: 700; letter-spacing: .02em; }
 .brand-accent { color: var(--dc-amber); font-weight: 600; }
+
+/* Intestazione in stile pulito: bianca, logo e nome a sinistra */
+.app-header { background: #fff !important; justify-content: flex-start; padding: calc(.7rem + env(safe-area-inset-top)) 1.1rem .7rem; border-bottom: 1px solid #eef0ee; }
+.brand-logo { width: 34px !important; height: 34px !important; border-radius: 9px; box-shadow: none; }
+.app-header .brand { color: var(--dc-green); font-size: 1.55rem; font-weight: 800; letter-spacing: -.01em; }
+.brand-accent { color: #c98a1f; font-weight: 800; }
