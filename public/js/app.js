@@ -536,7 +536,7 @@ function onDetections({ detections, candidates, clip, ms }) {
   if (!isListening) return;
   renderDetections(detections);
   window.Diario?.onWindow(detections, candidates || [], clip);
-  updateStatus("status_listening_inference", Math.round(ms));
+  updateStatus("status_listening");   // AviSound: senza i millisecondi dell'analisi
   birdBox()?.setHeard(detections.map(d => d.index));
 }
 
@@ -913,18 +913,16 @@ function drawSpectrogramAxis() {
 
   ctx.clearRect(0, 0, w, h);
   
-  // Background strip for legibility
-  ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
-  ctx.fillRect(0, 0, 40, h);
-
-  ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-  ctx.font = "10px system-ui, -apple-system, sans-serif";
+  // AviSound: etichette piccole e semitrasparenti, senza fascia scura, per lasciare vedere lo spettrogramma
+  const LABEL = "rgba(255, 255, 255, 0.45)";
+  ctx.fillStyle = LABEL;
+  ctx.font = "8px system-ui, -apple-system, sans-serif";
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
 
   // As many steps as the setting asks for, but labels at least LABEL_GAP px apart: a low
   // spectrogram (a phone held sideways) gets fewer, which would overlap otherwise
-  const LABEL_GAP = 20;
+  const LABEL_GAP = 26;
   const numSteps = Math.max(1, Math.min(spectroAxisTicks, Math.floor(h / LABEL_GAP)));
   const range = spectroMaxFreq - spectroMinFreq;
 
@@ -935,12 +933,13 @@ function drawSpectrogramAxis() {
     const y = Math.min(h - 1, Math.max(1, Math.round(h - (ratio * h))));
     // The edge labels sit inside, above the bottom tick and below the top one; the others centred on theirs
     ctx.textBaseline = i === 0 ? "bottom" : i === numSteps ? "top" : "middle";
-    ctx.fillText(`${(freq/1000).toFixed(1)}k`, 32, i === 0 ? y - 1 : i === numSteps ? y + 1 : y);
-    
+    const k = freq / 1000;
+    ctx.fillText(`${Number.isInteger(Math.round(k * 10) / 10) ? Math.round(k) : k.toFixed(1)}k`, 22, i === 0 ? y - 1 : i === numSteps ? y + 1 : y);
+
     // Tick mark
-    ctx.fillStyle = "rgba(255,255,255,0.5)";
-    ctx.fillRect(34, y, 6, 1);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+    ctx.fillStyle = "rgba(255,255,255,0.25)";
+    ctx.fillRect(24, y, 4, 1);
+    ctx.fillStyle = LABEL;
   }
 }
 

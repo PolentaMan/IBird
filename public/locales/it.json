@@ -10,7 +10,7 @@
   "status_worker_error": "Il modello non è partito. Tocca qui per riprovare.",
   "status_ready": "Modelli pronti. Tocca 'Avvia' per registrare.",
   "status_requesting_mic": "Richiesta accesso microfono…",
-  "status_listening": "Registrazione…",
+  "status_listening": "In ascolto…",
   "status_mic_failed": "Accesso microfono fallito.",
   "status_file_failed": "Impossibile riprodurre il file di prova.",
   "status_file_ended": "File di prova riprodotto fino alla fine. Tocca 'Avvia' per riprodurlo di nuovo.",
