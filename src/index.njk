@@ -4,7 +4,20 @@ layout: layouts/base.njk
 permalink: "/"
 ---
 
-<section class="py-0">
+<!-- Pagina iniziale: gli uccelli della zona, che scorrono piano (nascosta durante l'ascolto) -->
+<section class="home-hero" id="homeHero" aria-label="Uccelli della tua zona">
+  <div class="hero-track" id="heroTrack">
+    <div class="hero-slide hero-empty">
+      <div class="hero-caption">
+        <div class="hero-kicker">Uccelli della tua zona</div>
+        <div class="hero-name" id="heroWaiting">Cerco la tua posizione…</div>
+      </div>
+    </div>
+  </div>
+  <div class="hero-dots" id="heroDots"></div>
+</section>
+
+<section class="py-0 listen-only">
   <div class="spectrogram-full">
     <canvas id="liveSpectrogram" class="live-spectrogram-canvas"></canvas>
   </div>
@@ -41,12 +54,14 @@ permalink: "/"
   <div id="clipsPrompt" class="clips-prompt d-none mb-3"></div>
 
   <!-- Detections Grid -->
+  <div class="listen-only">
   <div class="small text-uppercase text-muted fw-bold mb-2">In ascolto adesso</div>
   <div id="detectionsList" class="row g-3">
     <div class="col-12 text-center text-muted py-5">
       <i class="bi bi-soundwave fs-1 d-block mb-3 opacity-25"></i>
       <p data-i18n="msg_detections_placeholder">Detections will appear here.</p>
     </div>
+  </div>
   </div>
 </div>
 

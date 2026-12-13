@@ -544,6 +544,8 @@ function onDetections({ detections, candidates, clip, ms }) {
 function refreshSpeciesList() {
   const d = detector();
   if (d && document.getElementById("exploreList")) renderExploreList(d.species());
+  // AviSound: gli uccelli della zona nella pagina iniziale
+  if (d && document.getElementById("homeHero")) window.HomeHero?.update(d.species());
 }
 
 /* ==========================================================================
@@ -592,6 +594,8 @@ async function startListening({ restart = false } = {}) {
   const run = ++listenRun, stale = () => run !== listenRun;
   try {
     isListening = true;
+    document.body.classList.add("listening");   // AviSound: dalla vetrina degli uccelli allo spettrogramma
+    resizeSpectrogramCanvas?.();
     
     // UI Updates
     const button = recordButtonEl();
@@ -713,6 +717,7 @@ function stopListening() {
   if (spinner) spinner.classList.add("d-none");
 
   updateStatus("status_stopped");
+  document.body.classList.remove("listening");
   if (isListening === false && listenRun) window.AviLog?.add("EVENTO", "Ascolto fermato");
   window.Diario?.stop();
 

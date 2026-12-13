@@ -388,3 +388,26 @@ body:has(#recordButton) main { padding-bottom: 5rem; }
 .brand-logo { width: 34px !important; height: 34px !important; border-radius: 9px; box-shadow: none; }
 .app-header .brand { color: var(--dc-green); font-size: 1.55rem; font-weight: 800; letter-spacing: -.01em; }
 .brand-accent { color: #c98a1f; font-weight: 800; }
+
+/* ==========================================================================
+   Pagina iniziale: vetrina degli uccelli della zona
+   ========================================================================== */
+body.listening .home-hero { display: none; }
+body:not(.listening) .listen-only { display: none !important; }
+.home-hero { position: relative; background: #1d3a2a; }
+.hero-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.hero-track::-webkit-scrollbar { display: none; }
+.hero-slide { position: relative; flex: 0 0 100%; height: 46vh; max-height: 420px; min-height: 260px; scroll-snap-align: start; overflow: hidden; display: block; color: #fff; text-decoration: none; }
+.hero-slide img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: hero-zoom 14s ease-in-out infinite alternate; }
+.hero-slide.no-photo img { display: none; }
+.hero-slide.no-photo, .hero-empty { background: linear-gradient(160deg, #2f7d4f, #1d3a2a); }
+@keyframes hero-zoom { from { transform: scale(1); } to { transform: scale(1.08); } }
+.hero-caption { position: absolute; left: 0; right: 0; bottom: 0; padding: 3.5rem 1.1rem 1.4rem; background: linear-gradient(transparent, rgba(0,0,0,.65)); }
+.hero-empty .hero-caption { top: 0; display: flex; flex-direction: column; justify-content: center; background: none; }
+.hero-kicker { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .85; font-weight: 600; }
+.hero-name { font-size: 1.7rem; font-weight: 800; line-height: 1.15; text-shadow: 0 1px 8px rgba(0,0,0,.35); }
+.hero-sci { font-style: italic; opacity: .85; font-size: .9rem; }
+.hero-credit { position: absolute; top: .5rem; right: .6rem; font-size: .6rem; color: rgba(255,255,255,.75); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.hero-dots { position: absolute; bottom: .55rem; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.hero-dots span { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.45); transition: all .3s; }
+.hero-dots span.on { background: #fff; width: 16px; border-radius: 3px; }
