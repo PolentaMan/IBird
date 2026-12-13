@@ -1,10 +1,8 @@
 <header class="app-header">
-  <div class="container d-flex align-items-center gap-2 py-2">
-    <a class="d-flex align-items-center gap-2 text-decoration-none text-white fw-semibold" href="{{ '/' | url }}">
-      <img src="{{ '/img/icon-192.png' | url }}" alt="" class="navbar-logo">
-      <span class="brand">AviSound</span>
-    </a>
-  </div>
+  <a class="brand-link" href="{{ '/' | url }}" aria-label="AviSound, pagina Ascolta">
+    <img src="{{ '/img/icon-192.png' | url }}" alt="" class="brand-logo">
+    <span class="brand">Avi<span class="brand-accent">Sound</span></span>
+  </a>
 </header>
 
 {% set tabUrl = page.url %}

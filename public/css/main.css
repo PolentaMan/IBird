@@ -375,3 +375,10 @@ body { padding-bottom: calc(var(--tabbar-h) + var(--footbar-h) + env(safe-area-i
 .record-btn { bottom: calc(var(--tabbar-h) + var(--footbar-h) + env(safe-area-inset-bottom) + 14px) !important; }
 .future-action { bottom: calc(var(--tabbar-h) + var(--footbar-h) + env(safe-area-inset-bottom) + 14px) !important; }
 body:has(#recordButton) main { padding-bottom: 5rem; }
+
+/* Intestazione: logo e nome al centro */
+.app-header { display: flex; justify-content: center; align-items: center; padding: calc(.55rem + env(safe-area-inset-top)) 1rem .55rem; }
+.brand-link { display: inline-flex; align-items: center; gap: .55rem; text-decoration: none; }
+.brand-logo { width: 32px; height: 32px; border-radius: 9px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.18); }
+.app-header .brand { color: #fff; font-size: 1.3rem; font-weight: 700; letter-spacing: .02em; }
+.brand-accent { color: var(--dc-amber); font-weight: 600; }

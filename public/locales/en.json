@@ -8,7 +8,7 @@
   "status_loading": "Loading models…",
   "status_listening_inference": "Listening… (Inference took {0} ms)",
   "status_worker_error": "The model did not start. Tap here to try again.",
-  "status_ready": "Models ready. Tap 'Start' to record.",
+  "status_ready": "Tap Start to listen.",
   "status_requesting_mic": "Requesting microphone access…",
   "status_listening": "Listening…",
   "status_mic_failed": "Microphone access failed.",
