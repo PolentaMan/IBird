@@ -229,7 +229,7 @@
     if (!el || DiarioDB.settings().clips != null) return;
     el.classList.remove("d-none");
     el.innerHTML = `<div class="fw-semibold mb-1"><i class="bi bi-mic me-1"></i>Tenere i versi incerti?</div>
-      <div class="small mb-2">Quando l'app non è sicura, può tenere <strong>pochi secondi</strong> di quel verso: li riascolti per confermare e, se vuoi, li condividi con la ricerca (iNaturalist, Xeno-canto). Restano solo sul telefono finché non decidi tu. Lo puoi cambiare nel Diario.</div>
+      <div class="small mb-2">Quando l'app non è sicura, può tenere <strong>pochi secondi</strong> di quel verso: li riascolti prima di confermare e, se vuoi, li salvi o li esporti per la ricerca. Restano solo sul telefono finché non decidi tu. Lo puoi cambiare nel Diario.</div>
       <div class="d-flex gap-2"><button class="btn btn-sm btn-success" data-c="uncertain">Sì, tienili</button><button class="btn btn-sm btn-outline-secondary" data-c="none">No</button></div>`;
     el.querySelectorAll("button").forEach(b => b.onclick = () => {
       DiarioDB.saveSettings({ ...DiarioDB.settings(), clips: b.dataset.c });

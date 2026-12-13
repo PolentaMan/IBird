@@ -6,7 +6,7 @@
  *    così restano attaccati alla registrazione anche se la condividi da sola.
  *  - Nome del file leggibile: 2026-12-13_10-09-15_Cyanocitta-cristata_64.wav
  *  - Esportazione di tutte le registrazioni in un unico ZIP con metadata.csv e metadata.json.
- *  - Condivisione con il menu del telefono (File, AirDrop, Mail, app di iNaturalist...).
+ *  - Condivisione con il menu del telefono (File, AirDrop, Mail...).
  *
  * Classic script: window.DiarioClips.
  */
