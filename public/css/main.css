@@ -461,9 +461,8 @@ html.embedded body { padding-bottom: calc(var(--footbar-h) + 1rem) !important; }
 .day-places li + li { margin-top: .1rem; }
 
 /* Sostienici */
-.app-header { position: relative; }
-.support-link { position: absolute; right: .75rem; top: 50%; transform: translateY(-50%); color: #fff; text-decoration: none; font-size: .8rem; font-weight: 600; background: rgba(255,255,255,.16); border-radius: 999px; padding: .3rem .7rem; white-space: nowrap; }
-.support-link:hover, .support-link:focus { color: #fff; background: rgba(255,255,255,.28); }
+.support-link { margin-left: auto; flex-shrink: 0; color: var(--dc-green); text-decoration: none; font-size: .85rem; font-weight: 700; background: #eef5ef; border: 1px solid #d6e7d9; border-radius: 999px; padding: .35rem .8rem; white-space: nowrap; }
+.support-link:hover, .support-link:focus { color: var(--dc-green); background: #dcecdf; }
 .dona-hero { font-size: 2.6rem; line-height: 1; margin-bottom: .5rem; }
 .dona-options { display: grid; gap: .5rem; }
 .dona-option { display: flex; align-items: center; gap: .75rem; width: 100%; text-align: left; border: 2px solid #e3e8e3; background: #fff; border-radius: 14px; padding: .7rem .9rem; cursor: pointer; }
