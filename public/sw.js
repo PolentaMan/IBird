@@ -8,7 +8,7 @@
    1. CONFIGURATION & VERSIONING
    ========================================================================== */
 
-const APP_VERSION = "v1.17.1";   // Increment on app code changes
+const APP_VERSION = "v1.17.2";   // Increment on app code changes
 const ORT_VERSION = "1.30.0";    // onnxruntime-web, which runs the models (package.json)
 
 const APP_CACHE_NAME = `birdnet-app-${APP_VERSION}`;
@@ -67,12 +67,6 @@ const CORE_URLS = [
   "js/audio-processor.js",
   "js/birdnet/detector.js",
   "js/birdnet/post-process.js",
-  "js/birdbox/birdbox-fusion.js",
-  "js/birdbox/birdbox-live.js",
-  "js/birdbox/box-colors.js",
-  "js/birdbox/birdbox-service.js",
-  "js/birdbox/birdbox-stream.js",
-  "js/birdbox/birdbox-worker.js",
   "js/birdbox/config.js",
   "js/birdbox/model-store.js",
   "js/birdbox/ort-pool.js",

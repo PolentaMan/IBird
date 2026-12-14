@@ -176,7 +176,6 @@ async function loadTranslations(lang) {
     if (document.getElementById("recordButton")) updateModelLines(); // their loading texts have numbers in them
     updateTestFileDisplay();
     renderModelInfo();
-    updateBirdBoxSettings();
 
     // Re-render dynamic lists to apply new translations
     renderDetections(latestDetections);
@@ -271,9 +270,6 @@ let inferenceRate = store.getFloat("bn_inference_rate", 1.0);   // windows per s
 if (!(inferenceRate >= 0.1 && inferenceRate <= 1)) inferenceRate = 1.0;
 let rumbleFilterFreq = store.getFloat("bn_rumble_freq", 200);
 let geoThreshold = store.getFloat("bn_v3_geo_threshold", 0.03);
-let birdboxEnabled = false; // BirdBox (AGPL-3.0) is not part of this app
-let birdboxConf = store.getFloat("bn_birdbox_conf", 0.15);  // BirdBox box confidence
-let birdboxGap = store.getFloat("bn_birdbox_gap", 0.05);    // BirdBox phrase gap, seconds
 
 /* ==========================================================================
    5. DOM ACCESSORS
@@ -286,9 +282,7 @@ const detectionsList    = () => document.getElementById("detectionsList");
 const geoStatusEl       = () => document.getElementById("geoStatusText");
 const geoCoordsEl       = () => document.getElementById("geoCoordsText");
 const geoMainEl         = () => document.getElementById("geoMainStatus");
-const birdboxMainEl     = () => document.getElementById("birdboxMainStatus");
 const birdnetMainEl     = () => document.getElementById("birdnetMainStatus");
-const birdboxStatusEl   = () => document.getElementById("birdboxStatusText");
 const settingsToggleEl  = () => document.getElementById("settingsToggle");
 const settingsDrawerEl  = () => document.getElementById("settingsDrawer");
 const settingsOverlayEl = () => document.getElementById("settingsOverlay");
@@ -343,8 +337,8 @@ const detector = () => (detectorConnected ? window.BirdNETDetector : null);
 
 /**
  * Connects the detection module once it has loaded. The Live page loads BirdNET V3.0
- * (about 65 MB, once; then from the cache), the geomodel (about 9 MB) and BirdBox
- * (about 19 MB), and can record once all three are there; Explore loads only the geomodel.
+ * (about 65 MB, once; then from the cache) and the geomodel (about 9 MB), and can
+ * record once both are there; Explore loads only the geomodel.
  */
 function initDetector(isLive) {
   const connect = () => {
@@ -356,7 +350,6 @@ function initDetector(isLive) {
     d.setRate(inferenceRate);
     d.setGeoFilter(geoEnabled);
     d.onResult = onDetections;
-    d.onAudio = (pcm) => { if (birdboxEnabled) birdBox()?.push(pcm); };
     d.onRateLowered = (rate) => {
       // As BirdNET Live does: the setting follows what the device can sustain
       inferenceRate = rate;
@@ -453,7 +446,7 @@ function updateModelLines() {
   renderGeoMain();
 }
 
-/** BirdNET could not load: its line says so; the others show their own state (BirdBox loads itself). */
+/** BirdNET could not load: its line says so; the geomodel's line shows its own state. */
 function downloadsFailed() {
   modelDownloads.birdnet = "error";
   modelDownloads.geo = "done";
@@ -535,13 +528,12 @@ function renderModelInfo() {
   }));
 }
 
-/** One analysed window: the list, the status line, and the species BirdBox may name boxes after. */
+/** One analysed window: the list, the status line and the diary. */
 function onDetections({ detections, candidates, clip, ms }) {
   if (!isListening) return;
   renderDetections(detections);
   window.Diario?.onWindow(detections, candidates || [], clip);
   updateStatus("status_listening");   // AviSound: senza i millisecondi dell'analisi
-  birdBox()?.setHeard(detections.map(d => d.index));
 }
 
 /** The species list for Explore, with the location's scores. */
@@ -732,7 +724,6 @@ function stopListening(motivo = "utente") {
   window.Diario?.stop(motivo);
 
   detector()?.stop();
-  birdBox()?.stop();
 
   // Cleanup Audio
   if (fileSource) {
@@ -767,8 +758,8 @@ function stopListening(motivo = "utente") {
 }
 
 /**
- * The audio from `source` (microphone or test file) to the spectrogram, BirdNET and
- * BirdBox. False if listening cannot go on: the start became stale (`stale()`) while
+ * The audio from `source` (microphone or test file) to the spectrogram and BirdNET.
+ * False if listening cannot go on: the start became stale (`stale()`) while
  * the worklet loaded, or the browser has no AudioWorklet (its message stays).
  */
 async function setupAudioGraph(source, stale) {
@@ -810,7 +801,6 @@ async function setupAudioGraph(source, stale) {
       const input = event.data;
       lastAudioAt = performance.now();
       audioRestarts = 0;
-      // BirdBox gets the detection's 32 kHz audio (onAudio, set in initDetector)
       detector()?.push(input);
     };
 
@@ -819,9 +809,8 @@ async function setupAudioGraph(source, stale) {
     highPassFilterNode.connect(workletNode);
     workletNode.connect(audioContext.destination);
 
-    // BirdNET and BirdBox get the same audio (after gain and rumble filter)
+    // BirdNET gets the audio after gain and rumble filter
     detector()?.start(audioContext.sampleRate);
-    if (birdboxEnabled) startBirdBox();
 
   } catch (err) {
     if (stale()) return false;
@@ -861,9 +850,9 @@ function initSpectrogramCanvas() {
   resizeSpectrogramCanvas();
   // Whenever the canvas's size changes, not only with the window's: its height is 35vh,
   // which a phone's browser can change (its toolbar coming and going) without a resize
-  // event, or before the page has its new layout. The picture, the frequency axis and
-  // BirdBox's boxes (spectrogramView) all take their size from here; when they missed a
-  // change, the axis and the boxes went on below a shorter spectrogram
+  // event, or before the page has its new layout. The picture and the frequency axis
+  // take their size from here; when they missed a change, the axis went on below a
+  // shorter spectrogram
   if (window.ResizeObserver) new ResizeObserver(() => resizeSpectrogramCanvas()).observe(spectroCanvas);
   window.addEventListener("resize", resizeSpectrogramCanvas);
 }
@@ -877,8 +866,7 @@ function resizeSpectrogramCanvas() {
 
   // The picture so far, stretched to the new size: the canvas always shows the last
   // spectroDurationSec seconds from minFreq to maxFreq, so it still sits where its time
-  // and frequency are, under BirdBox's boxes (before, a rotation left it at the old size
-  // in a corner, and the boxes over black)
+  // and frequency are (before, a rotation left it at the old size in a corner)
   let previous = null;
   if (spectroCtx && spectroCanvas.width && spectroCanvas.height) {
     previous = document.createElement("canvas");
@@ -1117,18 +1105,6 @@ function initUIControls() {
     }
   }, (v) => `${v}s`, "bn_spec_duration");
 
-  bindRange("birdboxConfRange", birdboxConf * 100, (v) => {
-    birdboxConf = v / 100;
-    store.set("bn_birdbox_conf", birdboxConf);
-    birdBox()?.setBoxes(birdboxConf, birdboxGap);
-  }, (v) => `${Math.round(v)}%`);
-
-  bindRange("birdboxGapRange", birdboxGap, (v) => {
-    birdboxGap = v;
-    store.set("bn_birdbox_gap", birdboxGap);
-    birdBox()?.setBoxes(birdboxConf, birdboxGap);
-  }, formatPhraseGap);
-
   bindRange("thresholdRange", detectionThreshold * 100, (v) => {
     detectionThreshold = v / 100;
     store.set("bn_v3_threshold", detectionThreshold);
@@ -1217,7 +1193,6 @@ function initUIControls() {
       store.set("bn_lang", currentLabelLang);
       latestDetections = [];
       renderDetections([]);
-      birdBox()?.setLabelLang(currentLabelLang);
       detector()?.setLabelLang(currentLabelLang).then(refreshSpeciesList, () => {});
     });
   }
@@ -1711,15 +1686,8 @@ function clearLocation() {
 }
 
 /* ==========================================================================
-   12. BIRDBOX (optional boxes on the spectrogram)
-   The detection runs in js/birdbox/ (ES modules, loaded on the Live page
-   only), which sets window.BirdBoxLive; this section connects it to the page.
+   12. DEVELOPER OPTIONS (test file, reset settings)
    ========================================================================== */
-
-let birdboxConnected = false;
-let birdboxStatus = { state: "off" };
-
-const birdBox = () => (birdboxConnected ? window.BirdBoxLive : null);
 
 /**
  * Developer option: test with an audio file. Start then plays it instead of the
@@ -1783,137 +1751,6 @@ function updateTestFileDisplay() {
   document.getElementById("testFileMain")?.classList.toggle("d-none", !testFile);
   const main = document.getElementById("testFileMainText");
   if (main) main.textContent = testFile ? t("main_test_file", name) : "";
-}
-
-function initBirdBox() {
-  const toggle = document.getElementById("birdboxToggle");
-  if (toggle) {
-    toggle.checked = birdboxEnabled;
-    toggle.addEventListener("change", () => setBirdBoxEnabled(toggle.checked));
-  }
-  updateBirdBoxDisplay(birdboxStatus);
-  updateBirdBoxSettings();
-  // Links within the settings: to the BirdBox section, and back to its switch
-  document.querySelectorAll(".settings-jump[data-jump]").forEach(link => {
-    link.addEventListener("click", (e) => {
-      const target = document.getElementById(link.dataset.jump);
-      if (!target) return;
-      e.preventDefault();
-      target.scrollIntoView({ behavior: "smooth", block: "center" });
-      if (target.matches("input")) target.focus({ preventScroll: true });
-    });
-  });
-
-  const connect = () => {
-    const bb = window.BirdBoxLive;
-    if (!bb || birdboxConnected) return;
-    birdboxConnected = true;
-    bb.init({
-      parent: spectroCanvas ? spectroCanvas.parentElement : null,
-      view: spectrogramView,
-      onStatus: updateBirdBoxDisplay,
-    });
-    bb.setLabelLang(currentLabelLang);
-    bb.setBoxes(birdboxConf, birdboxGap);
-    if (birdboxEnabled) {
-      bb.enable();
-      if (isListening && audioContext) startBirdBox(bb);
-    }
-  };
-  if (window.BirdBoxLive) connect();
-  else {
-    window.addEventListener("birdboxlive-ready", connect, { once: true });
-    // The module did not load (offline before it was ever cached, or an old browser)
-    window.addEventListener("load", () => {
-      if (!birdboxConnected && birdboxEnabled) updateBirdBoxDisplay({ state: "error", message: "" });
-    }, { once: true });
-  }
-}
-
-/** BirdBox starts listening, on the detection's audio at 32 kHz (detector.onAudio). */
-function startBirdBox(bb = birdBox()) {
-  const d = detector();
-  if (bb && d) bb.start(d.sampleRate);
-}
-
-function setBirdBoxEnabled(on) {
-  birdboxEnabled = on;
-  store.set("bn_birdbox_enabled", on);
-  updateBirdBoxSettings();
-  const bb = birdBox();
-  if (!bb) {
-    updateBirdBoxDisplay(on ? { state: "error", message: "" } : { state: "off" });
-    return;
-  }
-  if (on) {
-    bb.enable();
-    if (isListening && audioContext) startBirdBox(bb);
-  } else {
-    bb.disable();
-  }
-}
-
-/** BirdBox's section in the settings: greyed out, with a note, while BirdBox is off. */
-function updateBirdBoxSettings() {
-  const fields = document.getElementById("birdboxSettingsFields");
-  const note = document.getElementById("birdboxOffNote");
-  if (fields) fields.disabled = !birdboxEnabled;
-  if (note) note.hidden = birdboxEnabled;
-  // The phrase gap's value has a word in it at 0 ("off"), in the app's language
-  const gap = document.getElementById("birdboxGapValue");
-  if (gap) gap.textContent = formatPhraseGap(birdboxGap);
-}
-
-function formatPhraseGap(v) {
-  return v > 0 ? `${v.toFixed(2)} s` : (t("lbl_birdbox_gap_off") || "off");
-}
-
-/** The live spectrogram as BirdBox draws on it: its right edge is now. */
-function spectrogramView() {
-  if (!spectroCanvas) return null;
-  // Its size in CSS pixels, which resizeSpectrogramCanvas gives its bitmap too: reading
-  // clientWidth instead would make the browser bring styles and layout up to date first,
-  // on every frame BirdBox draws
-  const width = spectroCanvas.width;
-  const height = spectroCanvas.height;
-  return {
-    width,
-    height,
-    secondsPerPx: spectroColumnSeconds || spectroDurationSec / Math.max(1, width),
-    minFreq: spectroMinFreq,
-    maxFreq: spectroMaxFreq,
-    labelLeft: 42, // the frequency axis (drawSpectrogramAxis) takes the left 40 px
-  };
-}
-
-/** BirdBox's state on the main page and in the settings. */
-function updateBirdBoxDisplay(status) {
-  birdboxStatus = status || { state: "off" };
-  let key, text;
-  switch (birdboxStatus.state) {
-    case "loading":
-      // A percentage only when BirdBox downloads by itself; starting from the cache, none
-      if (birdboxStatus.pct > 0) {
-        key = "main_birdbox_loading";
-        text = t(key, birdboxStatus.pct);
-      } else {
-        key = "main_birdbox_starting";
-      }
-      break;
-    case "ready":
-    case "active":
-      key = "main_birdbox_active";
-      break;
-    case "error":
-      key = "main_birdbox_error";
-      if (birdboxStatus.message) console.warn("BirdBox:", birdboxStatus.message);
-      break;
-    default:
-      key = "main_birdbox_off";
-  }
-  // While the Live page downloads BirdBox's model with the others, the line shows that
-  const download = downloadText("birdbox");
-  for (const el of [birdboxMainEl(), birdboxStatusEl()]) setStatusLine(el, key, download ?? text);
 }
 
 /* ==========================================================================

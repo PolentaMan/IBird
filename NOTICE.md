@@ -1,9 +1,12 @@
 # AviSound – licenze
 
 Questo progetto deriva da Real Time PWA di BirdNET-Team. Differenza importante rispetto
-all'originale: **BirdBox non è incluso** (il suo modello AGPL-3.0 non viene pubblicato né
-caricato), quindi l'app pubblicata contiene solo codice MIT e i modelli BirdNET+ V3.0 e
-Geomodel V4.0 (Apache-2.0). Il testo originale segue, per riferimento.
+all'originale: **BirdBox non è incluso**: il suo modello AGPL-3.0 non viene pubblicato né
+caricato, e dalla v1.17.2 anche il codice che lo faceva girare (`birdbox-live.js`,
+`birdbox-service.js`, `birdbox-worker.js`, `birdbox-stream.js`, `birdbox-fusion.js`,
+`box-colors.js`) è stato tolto. Nella cartella `public/js/birdbox/` restano solo i moduli
+MIT che servono a BirdNET+ V3.0. Quindi l'app pubblicata contiene solo codice MIT e i
+modelli BirdNET+ V3.0 e Geomodel V4.0 (Apache-2.0). Il testo originale segue, per riferimento.
 
 ---
 

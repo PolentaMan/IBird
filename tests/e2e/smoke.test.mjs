@@ -1,8 +1,8 @@
 /**
  * Smoke test of the built site (_site) in headless Chromium, as a user would use it:
  * the Live page loads its model, listens to a chaffinch through a fake microphone and
- * lists it; BirdBox (where the app has it) names a box after it; Explore lists the
- * species of the location; and after one visit, the app does all of this offline.
+ * lists it; Explore lists the species of the location; and after one visit, the app
+ * does all of this offline.
  * Any page error or console error fails the test.
  *
  * The recording: "Fringilla coelebs.ogg" by Oona Räisänen (Mysid), a Common Chaffinch
@@ -86,7 +86,7 @@ const fakeMicrophone = b64 => `
     return dest.stream;
   };`;
 
-test('Live, BirdBox, Explore and offline in Chromium', { timeout: 10 * 60_000 }, async t => {
+test('Live, Explore and offline in Chromium', { timeout: 10 * 60_000 }, async t => {
   assert.ok(existsSync(join(SITE, 'index.html')), '_site is not built: run npm run build first');
   const audio = await testAudio();
   const server = await serve();
@@ -122,22 +122,6 @@ test('Live, BirdBox, Explore and offline in Chromium', { timeout: 10 * 60_000 },
   await t.test('Live page lists the chaffinch', async () => {
     await page.goto(base);
     await listen('online');
-  });
-
-  await t.test('BirdBox names a box after it', async t2 => {
-    if (!(await page.locator('#birdboxToggle').count())) { t2.skip('no BirdBox in this version'); return; }
-    // On by default since v0.4.31: switch it on only in a version where it starts off
-    if (!(await page.isChecked('#birdboxToggle'))) {
-      await page.click('#settingsToggle');
-      await page.click('label[for="birdboxToggle"]');
-      await page.click('#settingsClose');
-    }
-    // The boxes are drawn on a canvas: ask BirdBox whether it named one (the recording
-    // has no other bird, so a named box is the chaffinch)
-    await page.waitForFunction(() => {
-      const L = window.BirdBoxLive, s = L?.session;
-      return !!s && s.songs.some(b => L._suggested(s, b) >= 0);
-    }, null, { timeout: DETECT_TIMEOUT });
   });
 
   await stop();
