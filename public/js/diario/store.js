@@ -1,14 +1,17 @@
 /**
  * AviSound – archivio locale (IndexedDB).
  *
- * Due tabelle:
+ * Tre tabelle:
  *   sessions      { id, start, end, lat, lon, accuracy }
  *   observations  { id, sessionId, day (YYYY-MM-DD), time, sci, name, en,
  *                   best, windows, geoscore, status, alts: [{sci, name, score}],
  *                   lat, lon }
  *   status: "confirmed" | "pending" | "rejected"
  *
- * Niente audio: si salva solo cosa è stato trovato, quando e dove.
+ *   clips         le registrazioni WAV (dalla versione 2 del database), salvate
+ *                 solo nella modalità "Per ricercatori"
+ *
+ * Di solito niente audio: si salva cosa è stato trovato, quando e dove.
  * Classic script: espone window.DiarioDB.
  */
 (() => {
