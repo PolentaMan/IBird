@@ -311,6 +311,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Only run if we are on Live or Explore pages
   if (!isLive && !isExplore) return;
+  // AviSound: mai una seconda pagina di ascolto dentro il pannello delle schede
+  if (isLive && document.documentElement.classList.contains("embedded")) return;
+  if (isLive) window.AviSections?.setup({ isListening: () => isListening });
 
   initDetector(isLive);
   setupSettingsToggle();
@@ -1952,6 +1955,7 @@ function releaseWakeLock() {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden" && isListening) {
     stopListening("interrotta");
+    window.AviSections?.close();   // al ritorno: subito la pagina Ascolta con l'avviso
   } else if (document.visibilityState === "visible") {
     refreshInterruptBanner();
   }
@@ -1971,6 +1975,7 @@ window.addEventListener("pageshow", () => refreshInterruptBanner());
  */
 function refreshInterruptBanner() {
   if (!recordButtonEl() || isListening) return;
+  if (window.Diario?.interruption()) window.AviSections?.close();   // l'avviso non resti nascosto
   window.Diario?.showInterruption({
     ready: detectorReady,
     onResume: () => { if (!isListening) startListening(); },

@@ -17,6 +17,8 @@
 
   <script>
     window.PATH_PREFIX = "{{ '/' | url }}";
+    // AviSound: pagina aperta nel pannello sopra l'ascolto (sections-overlay.js)
+    try { if (window.top !== window) document.documentElement.classList.add("embedded"); } catch (e) { document.documentElement.classList.add("embedded"); }
   </script>
 </head>
 <body class="d-flex flex-column min-vh-100">
@@ -38,6 +40,7 @@
   <script src="{{ '/js/diario/info.js' | url }}"></script>
   <script src="{{ '/js/diario/profiles.js' | url }}"></script>
   <script src="{{ '/js/diario/home.js' | url }}"></script>
+  <script src="{{ '/js/sections-overlay.js' | url }}"></script>
   <script src="{{ '/js/app.js' | url }}"></script>
   <script>
     if ('serviceWorker' in navigator) {

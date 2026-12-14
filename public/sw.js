@@ -8,7 +8,7 @@
    1. CONFIGURATION & VERSIONING
    ========================================================================== */
 
-const APP_VERSION = "v1.15.0";   // Increment on app code changes
+const APP_VERSION = "v1.16.0";   // Increment on app code changes
 const ORT_VERSION = "1.30.0";    // onnxruntime-web, which runs the models (package.json)
 
 const APP_CACHE_NAME = `birdnet-app-${APP_VERSION}`;
@@ -49,6 +49,7 @@ const CORE_URLS = [
   "vendor/bootstrap-icons/fonts/bootstrap-icons.woff",
   "vendor/bootstrap/bootstrap.bundle.min.js",
   "js/app.js",
+  "js/sections-overlay.js",
   "js/diario/store.js",
   "js/diario/live.js",
   "js/diario/info.js",

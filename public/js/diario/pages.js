@@ -12,6 +12,7 @@
   const fmtShort = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short", year: "numeric" });
   const fmtTime = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit" });
   const fmtMonth = new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric" });
+  const fmtShortDay = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long" });
   const dayDate = (key) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d); };
   const photo = (sci) => `https://birdnet.cornell.edu/taxonomy/api/image/${encodeURIComponent(sci)}?size=medium`;
   const PLACEHOLDER = `${PREFIX}img/dummy.webp`;
@@ -49,16 +50,14 @@
 
   async function diary() {
     await load();
-    // Si apre sull'ultimo mese con un'uscita
-    const confirmed = data.obs.filter(o => o.status === "confirmed");
-    if (confirmed.length) {
-      const last = confirmed.map(o => o.day).sort().pop();
-      const d = dayDate(last);
-      month = new Date(d.getFullYear(), d.getMonth(), 1);
-      selectedDay = last;
-    }
+    // Si apre su oggi; il calendario del mese è chiuso e serve per andare indietro
+    selectDay(DiarioDB.dayKey(new Date()));
     document.getElementById("calPrev").onclick = () => { month.setMonth(month.getMonth() - 1); renderCalendar(); };
     document.getElementById("calNext").onclick = () => { month.setMonth(month.getMonth() + 1); renderCalendar(); };
+    document.getElementById("calToggle").onclick = () => toggleCalendar();
+    document.getElementById("dayToday").onclick = () => { selectDay(DiarioDB.dayKey(new Date())); renderCalendar(); };
+    document.getElementById("dayPrev").onclick = () => stepDay(-1);
+    document.getElementById("dayNext").onclick = () => stepDay(1);
     document.getElementById("speciesFilter").oninput = renderSpecies;
     initTabs();
     renderAll();
@@ -226,6 +225,58 @@
 
   /* ---------------- calendario ---------------- */
 
+  /* ---------------- giorno ---------------- */
+
+  /** I giorni con almeno una specie confermata, in ordine. */
+  function daysWithSpecies() {
+    return [...new Set(data.obs.filter(o => o.status === "confirmed").map(o => o.day))].sort();
+  }
+
+  function selectDay(key) {
+    selectedDay = key;
+    const d = dayDate(key);
+    month = new Date(d.getFullYear(), d.getMonth(), 1);
+  }
+
+  /** Frecce: al giorno con uscite prima o dopo; dopo oggi non si va. */
+  function stepDay(dir) {
+    const today = DiarioDB.dayKey(new Date());
+    const days = daysWithSpecies();
+    const target = dir < 0
+      ? days.filter(k => k < selectedDay).pop()
+      : (days.find(k => k > selectedDay && k <= today) || (selectedDay < today ? today : null));
+    if (!target) return;
+    selectDay(target);
+    renderCalendar();
+  }
+
+  function toggleCalendar(open) {
+    const box = document.getElementById("calBox"), btn = document.getElementById("calToggle");
+    const show = open ?? box.classList.contains("d-none");
+    box.classList.toggle("d-none", !show);
+    btn.classList.toggle("active", show);
+    btn.setAttribute("aria-expanded", String(show));
+    btn.setAttribute("aria-label", show ? "Chiudi il calendario" : "Apri il calendario");
+  }
+
+  /** Oggi ancora niente: la frase scelta da te. */
+  function emptyToday() {
+    return esc("🦉 Silenzio di tomba… anche i gufi stanno dormendo. Avvia l'ascolto e svegliali tu! 🎧");
+  }
+
+  function renderDayNav() {
+    const today = DiarioDB.dayKey(new Date());
+    const days = daysWithSpecies();
+    const yesterday = DiarioDB.dayKey(new Date(Date.now() - 864e5));
+    const d = dayDate(selectedDay);
+    const text = (d.getFullYear() === new Date().getFullYear() ? fmtShortDay : fmtDay).format(d);
+    const label = selectedDay === today ? `Oggi, ${text}` : selectedDay === yesterday ? `Ieri, ${text}` : text.charAt(0).toUpperCase() + text.slice(1);
+    document.getElementById("dayTitle").textContent = label;
+    document.getElementById("dayToday").classList.toggle("d-none", selectedDay === today);
+    document.getElementById("dayPrev").disabled = !days.some(k => k < selectedDay);
+    document.getElementById("dayNext").disabled = selectedDay >= today;
+  }
+
   function renderCalendar() {
     document.getElementById("calTitle").textContent = fmtMonth.format(month);
     const grid = document.getElementById("calGrid");
@@ -248,13 +299,14 @@
         <span>${d}</span>${n ? `<small>${n}</small>` : ""}</button>`;
     }
     grid.innerHTML = html;
-    grid.querySelectorAll(".cal-day.has").forEach(b => b.onclick = () => { selectedDay = b.dataset.day; renderCalendar(); });
+    grid.querySelectorAll(".cal-day.has").forEach(b => b.onclick = () => { selectDay(b.dataset.day); toggleCalendar(false); renderCalendar(); });
+    renderDayNav();
     renderDay();
   }
 
   function renderDay() {
     const box = document.getElementById("dayDetail");
-    if (!selectedDay) { box.innerHTML = `<p class="small text-muted text-center">Le uscite in cui hai trovato almeno una specie compaiono con il numero di specie. Tocca un giorno per vederle.</p>`; return; }
+    if (!selectedDay) selectDay(DiarioDB.dayKey(new Date()));
     const sessions = data.sessions
       .filter(s => DiarioDB.dayKey(new Date(s.start)) === selectedDay)
       .sort((a, b) => a.start.localeCompare(b.start));
@@ -271,7 +323,16 @@
         <div class="d-flex flex-wrap gap-1">${obs.map(o => `<a class="sp-chip" href="${speciesUrl(o.sci)}">${esc(o.name)}</a>`).join("")}</div>
       </div></div>`;
     }).join("");
-    box.innerHTML = `<h3 class="h6 text-capitalize mb-2">${fmtDay.format(dayDate(selectedDay))}</h3>` + (parts || `<p class="small text-muted">Nessuna specie confermata.</p>`);
+    const isToday = selectedDay === DiarioDB.dayKey(new Date());
+    const last = daysWithSpecies().filter(k => k < selectedDay).pop();
+    const empty = isToday
+      ? `<div class="text-center text-muted py-3">
+          <p class="mb-2">${emptyToday()}</p>
+          ${last ? `<button type="button" class="btn btn-outline-success btn-sm" id="dayLast">Vai all'ultima uscita (${esc(fmtShortDay.format(dayDate(last)))})</button>` : ""}</div>`
+      : `<p class="small text-muted">Nessuna specie confermata.</p>`;
+    box.innerHTML = parts || empty;
+    const lastBtn = box.querySelector("#dayLast");
+    if (lastBtn) lastBtn.onclick = () => { selectDay(last); renderCalendar(); };
     fillPlaces(sessions);
     box.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
       if (!confirm("Eliminare questa uscita e le sue specie dal diario?")) return;
