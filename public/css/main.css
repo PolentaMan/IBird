@@ -215,6 +215,8 @@ body.drawer-open .record-btn {
 .app-header .nav-link { color: rgba(255,255,255,.75); border-radius: .5rem; padding: .35rem .6rem !important; }
 .app-header .nav-link.active { color: #fff; background: rgba(255,255,255,.12); }
 .navbar-logo { border-radius: 8px; }
+.interrupt-banner { background: #fff6e5; border: 1px solid var(--dc-amber); color: #5c3d00; border-radius: 12px; padding: .7rem .8rem; }
+.interrupt-banner .bi-pause-circle { color: #b26a00; }
 .diario-banner { margin-top: .35rem; color: var(--dc-green-2); }
 .diario-banner a { color: #b26a00; font-weight: 600; }
 

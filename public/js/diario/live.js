@@ -14,10 +14,23 @@
  *   - sotto: ignorata
  * Si salva mentre ascolti (ogni pochi secondi), così niente va perso se la pagina si chiude.
  * Un nuovo avvio entro RESUME_MS dalla fine continua la stessa sessione.
+ *
+ * L'uscita aperta sopravvive al cambio di pagina e alla ricarica: in localStorage
+ * (OPEN_KEY) resta un puntatore { id, stato, ultimaAttivita, fermataAlle, motivo }.
+ *   - stato "ascolto": in corso; ultimaAttivita si aggiorna a ogni salvataggio. Se la pagina
+ *     viene chiusa senza stop, vale come interruzione all'ultima attività.
+ *   - stato "fermata": motivo "utente" (tasto Ferma) o "interrotta" (pagina in secondo
+ *     piano o chiusa, microfono perso).
+ * Entro RESUME_MS dalla fine l'uscita si riprende (sessione e specie riletti da IndexedDB);
+ * dopo è conclusa e il prossimo avvio ne apre una nuova. Il microfono riparte solo con un
+ * tocco (Diario.interruption() dice alla pagina Ascolta cosa mostrare).
  */
 (() => {
   const RESUME_MS = 2 * 60 * 1000;
   const SAVE_EVERY_MS = 5000;
+  const OPEN_KEY = "diario_uscita_aperta";
+  const NOTICE_MAX_MS = 12 * 3600 * 1000;   // un'interruzione più vecchia non viene più segnalata
+  let clock = () => Date.now();             // sostituibile nei test
   const cap = (s) => (s ? s.charAt(0).toLocaleUpperCase('it-IT') + s.slice(1) : s);
 
   let session = null;       // { id, start, end, lat, lon, accuracy }
@@ -36,6 +49,70 @@
     return "pending";
   }
 
+  /* ---------------- uscita aperta (persistente) ---------------- */
+
+  function readOpen() {
+    try {
+      const v = JSON.parse(localStorage.getItem(OPEN_KEY) || "null");
+      return v && typeof v.id === "string" ? v : null;
+    } catch { return null; }
+  }
+  function writeOpen(v) {
+    try { if (v) localStorage.setItem(OPEN_KEY, JSON.stringify(v)); else localStorage.removeItem(OPEN_KEY); }
+    catch { /* storage non disponibile: resta solo la sessione in memoria */ }
+  }
+  function markListening() {
+    if (session) writeOpen({ id: session.id, stato: "ascolto", ultimaAttivita: clock() });
+  }
+
+  /** L'ultima uscita registrata: null, oppure { id, endedAt, motivo, resumable }. */
+  function lastExit(t = clock()) {
+    const p = readOpen();
+    if (!p) return null;
+    const endedAt = Number(p.stato === "fermata" ? p.fermataAlle : p.ultimaAttivita) || 0;
+    const motivo = p.stato === "fermata" ? (p.motivo === "interrotta" ? "interrotta" : "utente") : "interrotta";
+    return { id: p.id, endedAt, motivo, resumable: t - endedAt >= 0 && t - endedAt < RESUME_MS };
+  }
+
+  /** Riprende un'uscita salvata: la sessione e le specie già trovate, da IndexedDB. */
+  async function resumeFrom(id) {
+    const s = await DiarioDB.session(id);
+    if (!s) return false;
+    const list = await DiarioDB.sessionObservations(id);
+    session = { ...s, end: null };
+    species = new Map();
+    for (const o of list) {
+      // La chiave è la specie proposta dal modello (parte finale dell'id), anche se poi l'hai corretta
+      const sci = o.id.startsWith(`${id}|`) ? o.id.slice(id.length + 1) : o.sci;
+      species.set(sci, {
+        sci, name: o.name, en: o.en, best: o.best || 0, windows: o.windows || 0, first: o.time || s.start,
+        geoscore: o.geoscore, credit: o.credit || null, manual: null,
+        alts: new Map((o.alts || []).map(a => [a.sci, { ...a }])),
+      });
+    }
+    placeAsked = !!session.place;
+    return true;
+  }
+
+  /** Un'uscita conclusa senza nessuna specie non entra nel diario (come il timer di stop()). */
+  async function closeOld(id) {
+    try {
+      const obs = await DiarioDB.sessionObservations(id);
+      if (!obs.length && await DiarioDB.session(id)) await DiarioDB.deleteSession(id);
+    } catch { /* resta: non è visibile nel diario senza specie */ }
+  }
+
+  /** Se il filtro geografico è spento, la posizione la chiediamo noi, una volta. */
+  function askPositionOnce() {
+    if (getPos() || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(pos => {
+      const own = { lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: pos.coords.accuracy };
+      const outer = getPos;
+      getPos = () => outer() || own;
+      scheduleSave();
+    }, () => {}, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+  }
+
   function applyPosition() {
     const p = getPos();
     if (!session || !p) return;
@@ -49,6 +126,7 @@
   async function save() {
     if (!session || !dirty) return;
     dirty = false;
+    if (session.end == null) markListening();   // l'ultima attività, per riconoscere una chiusura improvvisa
     applyPosition();
     const cfg = DiarioDB.settings();
     const start = new Date(session.start);
@@ -129,24 +207,33 @@
 
   async function start(getPosition) {
     if (typeof getPosition === "function") getPos = getPosition;
-    const now = Date.now();
-    if (session && now - lastStop < RESUME_MS) {
-      session.end = null;   // stessa uscita: si continua
+    const now = clock();
+    hideInterruption();
+    if (session && session.end == null) { markListening(); return; }   // già in corso: nessuna uscita nuova
+    if (session && session.end != null && now - lastStop < RESUME_MS) {
+      session.end = null;   // stessa uscita, stessa pagina: si continua
+      markListening();
       return;
+    }
+    // Dopo un cambio di pagina o una ricarica: l'uscita salvata, se è finita da poco
+    const prev = lastExit(now);
+    if (prev && (!session || session.id !== prev.id)) {
+      if (prev.resumable && await resumeFrom(prev.id).catch(() => false)) {
+        markListening();
+        if (session.lat == null) askPositionOnce();
+        dirty = true;
+        renderHistory([]);
+        await save();
+        return;
+      }
+      await closeOld(prev.id);
     }
     session = { id: DiarioDB.uid(), start: new Date(now).toISOString(), end: null, lat: null, lon: null, accuracy: null, place: null };
     species = new Map();
     placeAsked = false;
     dirty = true;
-    // Se il filtro geografico è spento, la posizione la chiediamo noi, una volta
-    if (!getPos() && navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(pos => {
-        const own = { lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: pos.coords.accuracy };
-        const outer = getPos;
-        getPos = () => outer() || own;
-        scheduleSave();
-      }, () => {}, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
-    }
+    askPositionOnce();
+    markListening();
     renderBanner([]);
     renderHistory([]);
     askClipsOnce();
@@ -194,9 +281,18 @@
     scheduleSave();
   }
 
-  async function stop() {
+  /** motivo: "utente" (tasto Ferma, cambio di impostazioni) o "interrotta" (pagina nascosta o chiusa, microfono perso). */
+  async function stop(motivo = "utente") {
     if (!session) return;
-    lastStop = Date.now();
+    if (session.end != null) {
+      // Già fermata: un secondo stop non sposta l'ora, ma può dire che era un'interruzione
+      const p = readOpen();
+      if (motivo === "interrotta" && p?.id === session.id && p.stato === "fermata") writeOpen({ ...p, motivo });
+      return;
+    }
+    lastStop = clock();
+    // Subito, prima di ogni attesa: la pagina può chiudersi in questo istante
+    writeOpen({ id: session.id, stato: "fermata", fermataAlle: lastStop, ultimaAttivita: lastStop, motivo: motivo === "interrotta" ? "interrotta" : "utente" });
     session.end = new Date(lastStop).toISOString();
     clearTimeout(saveTimer); saveTimer = 0;
     dirty = true;
@@ -268,5 +364,64 @@
     renderPlace();
   }
 
-  window.Diario = { start, stop, onWindow };
+  /* ---------------- avviso di interruzione (pagina di ascolto) ---------------- */
+
+  /** Cosa mostrare tornando alla pagina: null, o { at (ms), resumable }. Solo per le interruzioni. */
+  function interruption() {
+    if (session && session.end == null) return null;   // si sta ascoltando
+    const e = lastExit();
+    if (!e || e.motivo !== "interrotta" || clock() - e.endedAt > NOTICE_MAX_MS) return null;
+    return { at: e.endedAt, resumable: e.resumable };
+  }
+
+  /** Chiude l'avviso senza riprendere: l'uscita resta riprendibile con Avvia entro i 2 minuti. */
+  function dismissInterruption() {
+    const p = readOpen();
+    if (p) writeOpen({ ...p, stato: "fermata", fermataAlle: Number(p.stato === "fermata" ? p.fermataAlle : p.ultimaAttivita) || clock(), motivo: "utente" });
+    hideInterruption();
+  }
+
+  let noticeTimer = 0;
+  function hideInterruption() {
+    clearInterval(noticeTimer); noticeTimer = 0;
+    if (typeof document === "undefined") return;
+    document.getElementById("interruptBanner")?.classList.add("d-none");
+  }
+
+  /**
+   * Mostra (o aggiorna) l'avviso nella pagina Ascolta. onResume parte solo dal tocco sul
+   * pulsante: è lì che il browser concede di nuovo il microfono. ready: modelli pronti.
+   */
+  function showInterruption({ onResume, ready = true } = {}) {
+    if (typeof document === "undefined") return;
+    const el = document.getElementById("interruptBanner");
+    if (!el) return;
+    const info = interruption();
+    if (!info) { hideInterruption(); return; }
+    const when = hhmm.format(new Date(info.at));
+    el.innerHTML = `<div class="d-flex align-items-start gap-2">
+        <i class="bi bi-pause-circle fs-5" aria-hidden="true"></i>
+        <div class="flex-grow-1">
+          <div class="fw-semibold">Ascolto interrotto alle ${when}</div>
+          <div class="small">${info.resumable
+            ? "Lo schermo si è spento, hai cambiato app o pagina, o il microfono si è fermato. Puoi riprendere la stessa uscita."
+            : "Sono passati più di 2 minuti: quell'uscita è conclusa ed è salvata nel diario."}</div>
+          <button type="button" class="btn btn-sm btn-success mt-2" id="interruptResume"${ready ? "" : " disabled"}>
+            <i class="bi bi-mic me-1" aria-hidden="true"></i>${info.resumable ? "Riprendi l'uscita" : "Avvia nuova uscita"}</button>
+          ${ready ? "" : `<span class="small text-muted ms-2">Caricamento dei modelli…</span>`}
+        </div>
+        <button type="button" class="btn-close" id="interruptClose" aria-label="Chiudi"></button>
+      </div>`;
+    el.classList.remove("d-none");
+    el.querySelector("#interruptResume").onclick = () => onResume?.();
+    el.querySelector("#interruptClose").onclick = dismissInterruption;
+    // Il testo cambia da "Riprendi" a "nuova uscita" allo scadere dei 2 minuti
+    clearInterval(noticeTimer);
+    if (info.resumable) noticeTimer = setInterval(() => showInterruption({ onResume, ready }), 15000);
+  }
+
+  window.Diario = {
+    start, stop, onWindow, interruption, showInterruption, dismissInterruption,
+    _test: { setClock: (fn) => { clock = fn; }, lastExit, RESUME_MS, OPEN_KEY },
+  };
 })();

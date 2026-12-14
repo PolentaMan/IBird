@@ -386,6 +386,7 @@ function initDetector(isLive) {
         if (!isListening) updateStatus("status_ready");
         const btn = recordButtonEl();
         if (btn) btn.disabled = false;
+        refreshInterruptBanner();   // AviSound: il tasto Riprendi si attiva con i modelli pronti
       } else if (status.state === "error") {
         // AviSound: un avvio fallito (memoria piena, rete, telefono sotto sforzo) si riprova da solo
         noteError("BirdNET: " + (status.message || "avvio non riuscito"));
@@ -656,7 +657,7 @@ async function startListening({ restart = false } = {}) {
     if (stale()) return;   // stopped while starting: nothing failed
     console.error(e);
     const failed = testFile ? "status_file_failed" : "status_mic_failed";
-    stopListening(); // Cleanup UI state
+    stopListening(restart ? "interrotta" : "utente"); // Cleanup UI state
     updateStatus(failed);
   }
 }
@@ -689,17 +690,23 @@ function watchAudio(run) {
 
 async function restartListening(why) {
   clearInterval(audioWatchdog);
-  stopListening();
+  stopListening("interrotta");
   if (++audioRestarts > AUDIO_MAX_RESTARTS) {
     console.warn(`Audio: ${why}; stopped after ${AUDIO_MAX_RESTARTS} new starts`);
     updateStatus("status_mic_lost");
+    refreshInterruptBanner();
     return;
   }
   console.warn(`Audio: ${why}; starting again`);
   await startListening({ restart: true });
 }
 
-function stopListening() {
+/**
+ * motivo (AviSound): "utente" per il tasto Ferma e i cambi di impostazioni; "interrotta" quando
+ * il browser o il sistema fermano l'ascolto (pagina nascosta o chiusa, microfono perso). Il
+ * diario lo usa per l'avviso "Ascolto interrotto" al ritorno.
+ */
+function stopListening(motivo = "utente") {
   listenRun++;   // a start still on its way gives up
   isListening = false;
   clearInterval(audioWatchdog);
@@ -718,8 +725,8 @@ function stopListening() {
 
   updateStatus("status_stopped");
   document.body.classList.remove("listening");
-  if (isListening === false && listenRun) window.AviLog?.add("EVENTO", "Ascolto fermato");
-  window.Diario?.stop();
+  if (isListening === false && listenRun) window.AviLog?.add("EVENTO", motivo === "interrotta" ? "Ascolto interrotto" : "Ascolto fermato");
+  window.Diario?.stop(motivo);
 
   detector()?.stop();
   birdBox()?.stop();
@@ -1944,15 +1951,32 @@ function releaseWakeLock() {
 // Lifecycle Management
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden" && isListening) {
-    stopListening();
+    stopListening("interrotta");
+  } else if (document.visibilityState === "visible") {
+    refreshInterruptBanner();
   }
 });
 
 window.addEventListener("pagehide", () => {
   if (isListening) {
-    stopListening();
+    stopListening("interrotta");
   }
 });
+
+window.addEventListener("pageshow", () => refreshInterruptBanner());
+
+/**
+ * AviSound: l'avviso "Ascolto interrotto alle …" sulla pagina Ascolta, con il tasto per
+ * riprendere. Il microfono riparte solo dal tocco su quel tasto (iOS e Android lo richiedono).
+ */
+function refreshInterruptBanner() {
+  if (!recordButtonEl() || isListening) return;
+  window.Diario?.showInterruption({
+    ready: detectorReady,
+    onResume: () => { if (!isListening) startListening(); },
+  });
+}
+document.addEventListener("DOMContentLoaded", () => refreshInterruptBanner());
 
 /** AviSound: le regolazioni di ascolto in uso, salvate con ogni registrazione per la ricerca. */
 function currentAudioSettings() {
