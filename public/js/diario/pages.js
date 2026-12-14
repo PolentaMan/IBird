@@ -259,6 +259,14 @@
     btn.setAttribute("aria-label", show ? "Chiudi il calendario" : "Apri il calendario");
   }
 
+  /** "1 h 20 min", "35 min", "meno di 1 min". */
+  function fmtDuration(ms) {
+    const min = Math.round(ms / 60000);
+    if (min < 1) return "meno di 1 min";
+    const h = Math.floor(min / 60), m = min % 60;
+    return h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`;
+  }
+
   /** Oggi ancora niente: la frase scelta da te. */
   function emptyToday() {
     return esc("🦉 Silenzio di tomba… anche i gufi stanno dormendo. Avvia l'ascolto e svegliali tu! 🎧");
@@ -310,19 +318,44 @@
     const sessions = data.sessions
       .filter(s => DiarioDB.dayKey(new Date(s.start)) === selectedDay)
       .sort((a, b) => a.start.localeCompare(b.start));
-    const parts = sessions.map(s => {
-      const obs = data.obs.filter(o => o.sessionId === s.id && o.status === "confirmed").sort((a, b) => b.best - a.best);
-      if (!obs.length) return "";
-      const end = s.end ? ` – ${fmtTime.format(new Date(s.end))}` : "";
-      return `<div class="card border-0 shadow-sm mb-2"><div class="card-body p-3">
+    // Una sola scheda per giorno: dal primo avvio all'ultimo stop, le pause non contano.
+    // I dati restano salvati per singolo ascolto; qui sono solo mostrati insieme.
+    const withSpecies = sessions.filter(s => data.obs.some(o => o.sessionId === s.id && o.status === "confirmed"));
+    let parts = "";
+    if (withSpecies.length) {
+      const ids = new Set(withSpecies.map(s => s.id));
+      // Ogni specie una volta, con la percentuale migliore del giorno
+      const bySci = new Map();
+      for (const o of data.obs) {
+        if (!ids.has(o.sessionId) || o.status !== "confirmed") continue;
+        const had = bySci.get(o.sci);
+        if (!had || (o.best || 0) > (had.best || 0)) bySci.set(o.sci, o);
+      }
+      const obs = [...bySci.values()].sort((a, b) => (b.best || 0) - (a.best || 0));
+      const first = withSpecies[0].start;
+      const running = withSpecies.some(x => !x.end);
+      const lastEnd = withSpecies.map(x => x.end).filter(Boolean).sort().pop();
+      const listened = withSpecies.reduce((t, x) => t + Math.max(0, new Date(x.end || Date.now()) - new Date(x.start)), 0);
+      // Luoghi: uno per riga, senza ripetere lo stesso paese
+      const seen = new Set();
+      const places = withSpecies.filter(x => {
+        const k = x.place || (x.lat == null ? "?" : `${x.lat.toFixed(2)},${x.lon.toFixed(2)}`);
+        if (seen.has(k)) return false;
+        seen.add(k); return true;
+      });
+      parts = `<div class="card border-0 shadow-sm mb-2"><div class="card-body p-3">
         <div class="d-flex justify-content-between align-items-start mb-2">
-          <div><div class="fw-semibold"><i class="bi bi-clock me-1"></i>${fmtTime.format(new Date(s.start))}${end}</div>
-          <div class="small"><i class="bi bi-geo-alt me-1"></i>${placeHtml(s)}</div></div>
-          <button class="btn btn-link btn-sm text-danger p-0" data-del="${esc(s.id)}" aria-label="Elimina uscita"><i class="bi bi-trash"></i></button>
+          <div>
+            <div class="fw-semibold"><i class="bi bi-clock me-1"></i>Dalle ${fmtTime.format(new Date(first))} ${running ? "– in corso" : `alle ${fmtTime.format(new Date(lastEnd || first))}`}</div>
+            <div class="small text-muted"><i class="bi bi-hourglass-split me-1"></i>Ascolto effettivo: ${fmtDuration(listened)}${withSpecies.length > 1 ? ` · ${withSpecies.length} ascolti` : ""}</div>
+            <ul class="day-places small list-unstyled mb-0 mt-1">${places.map(x => `<li><i class="bi bi-geo-alt me-1"></i>${placeHtml(x)}</li>`).join("")}</ul>
+          </div>
+          <button class="btn btn-link btn-sm text-danger p-0" data-del-day aria-label="Elimina la giornata"><i class="bi bi-trash"></i></button>
         </div>
-        <div class="d-flex flex-wrap gap-1">${obs.map(o => `<a class="sp-chip" href="${speciesUrl(o.sci)}">${esc(o.name)}</a>`).join("")}</div>
+        <div class="small text-muted mb-1">${obs.length} ${obs.length === 1 ? "specie" : "specie"} del giorno</div>
+        <div class="d-flex flex-wrap gap-1">${obs.map(o => `<a class="sp-chip" href="${speciesUrl(o.sci)}">${esc(o.name)} <span class="sp-chip-pct">${pct(o.best || 0)}</span></a>`).join("")}</div>
       </div></div>`;
-    }).join("");
+    }
     const isToday = selectedDay === DiarioDB.dayKey(new Date());
     const last = daysWithSpecies().filter(k => k < selectedDay).pop();
     const empty = isToday
@@ -334,12 +367,13 @@
     const lastBtn = box.querySelector("#dayLast");
     if (lastBtn) lastBtn.onclick = () => { selectDay(last); renderCalendar(); };
     fillPlaces(sessions);
-    box.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
-      if (!confirm("Eliminare questa uscita e le sue specie dal diario?")) return;
-      await DiarioDB.deleteSession(b.dataset.del);
+    const delDay = box.querySelector("[data-del-day]");
+    if (delDay) delDay.onclick = async () => {
+      if (!confirm("Eliminare tutta la giornata e le sue specie dal diario?")) return;
+      for (const x of sessions) await DiarioDB.deleteSession(x.id);
       await load();
       renderAll();
-    });
+    };
   }
 
   /* ---------------- schede: calendario / specie avvistate ---------------- */

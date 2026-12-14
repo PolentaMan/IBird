@@ -1,0 +1,74 @@
+---
+title: AviSound – Sostienici
+layout: layouts/base.njk
+permalink: "/dona/"
+---
+
+<div class="container py-4 dona" style="max-width: 560px">
+  <div class="text-center mb-4">
+    <div class="dona-hero" aria-hidden="true">🐦☕</div>
+    <h1 class="h3 fw-bold mb-2">Sostienici</h1>
+    <p class="text-muted mb-0">AviSound è gratuita, senza pubblicità e i tuoi dati restano sul telefono.
+      Se ti ha fatto scoprire qualche pennuto, offri qualcosa a chi la costruisce… all'alba, col binocolo al collo 🌅</p>
+  </div>
+
+  <div class="dona-options" role="radiogroup" aria-label="Scegli la tua donazione">
+    <button type="button" class="dona-option" data-amount="1" role="radio" aria-checked="false">
+      <span class="dona-emoji" aria-hidden="true">🐛</span>
+      <span class="dona-text"><strong>Un lombrico</strong><small>la merenda preferita del pettirosso</small></span>
+      <span class="dona-amount">1 €</span>
+    </button>
+    <button type="button" class="dona-option" data-amount="3" role="radio" aria-checked="true">
+      <span class="dona-emoji" aria-hidden="true">☕</span>
+      <span class="dona-text"><strong>Un caffè</strong><small>per chi fa birdwatching all'alba</small></span>
+      <span class="dona-amount">3 €</span>
+    </button>
+    <button type="button" class="dona-option" data-amount="10" role="radio" aria-checked="false">
+      <span class="dona-emoji" aria-hidden="true">🪺</span>
+      <span class="dona-text"><strong>Un nido nuovo</strong><small>con vista sul bosco, s'intende</small></span>
+      <span class="dona-amount">10 €</span>
+    </button>
+    <div class="dona-option dona-free" data-amount="free" role="radio" aria-checked="false" tabindex="0">
+      <span class="dona-emoji" aria-hidden="true">🦅</span>
+      <span class="dona-text"><strong>Volo libero</strong><small>decidi tu quanto in alto volare</small></span>
+      <span class="dona-amount"><input type="text" inputmode="decimal" autocomplete="off" maxlength="6" id="donaFree" placeholder="€" aria-label="Cifra libera in euro"></span>
+    </div>
+  </div>
+
+  <button type="button" class="btn btn-success btn-lg w-100 mt-3" id="donaBtn"><i class="bi bi-heart-fill me-2" aria-hidden="true"></i><span id="donaLabel">Dona 3 €</span></button>
+  <div class="dona-soon text-center mt-3 d-none" id="donaSoon" role="status">🐣 Presto disponibile! Il nido delle donazioni è ancora in costruzione.<br><span class="small text-muted">Grazie del pensiero: vale già tanto 💚</span></div>
+
+  <p class="small text-muted text-center mt-4 mb-0">Le donazioni aiutano a coprire tempo e strumenti per migliorare AviSound. Nessun pagamento viene fatto da questa pagina.</p>
+</div>
+
+<script>
+(() => {
+  const opts = [...document.querySelectorAll(".dona-option")];
+  const free = document.getElementById("donaFree");
+  const label = document.getElementById("donaLabel");
+  let amount = "3";
+  const fmt = (v) => `${Number(v).toLocaleString("it-IT", { maximumFractionDigits: 2 })} €`;
+  function pick(el) {
+    opts.forEach(o => { o.classList.toggle("selected", o === el); o.setAttribute("aria-checked", String(o === el)); });
+    amount = el.dataset.amount;
+    if (amount === "free") { free.focus(); }
+    update();
+  }
+  function update() {
+    const v = amount === "free" ? parseFloat(String(free.value).replace(",", ".")) : Number(amount);
+    label.textContent = v > 0 ? `Dona ${fmt(v)}` : "Dona";
+    document.getElementById("donaSoon").classList.add("d-none");
+  }
+  opts.forEach(o => {
+    o.addEventListener("click", () => pick(o));
+    o.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === o) { e.preventDefault(); pick(o); } });
+  });
+  free.addEventListener("input", () => { if (amount !== "free") pick(free.closest(".dona-option")); else update(); });
+  free.addEventListener("click", (e) => { e.stopPropagation(); if (amount !== "free") pick(free.closest(".dona-option")); });
+  pick(opts[1]);
+  // Per ora nessun pagamento: il pulsante non porta da nessuna parte
+  document.getElementById("donaBtn").addEventListener("click", () => {
+    document.getElementById("donaSoon").classList.remove("d-none");
+  });
+})();
+</script>
