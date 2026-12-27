@@ -66,7 +66,11 @@
       // "Update on reload" does that on every load), and not while recording.
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', async () => {
-        if (!served || reloading || (await served) === page) return;
+        if (!served || reloading) return;
+        // AviSound: la pagina ora arriva dalla cache, quindi può essere quella vecchia insieme ai
+        // suoi script: si ricarica anche quando è il nuovo service worker ad avere un'altra versione
+        const now = navigator.serviceWorker.controller ? await versionOf(navigator.serviceWorker.controller) : null;
+        if ((await served) === page && (!now || now === page)) return;
         if (reloading || document.querySelector('#recordButton.recording')) return;
         reloading = true;
         location.reload();

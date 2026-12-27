@@ -34,7 +34,8 @@ permalink: "/"
       <!-- Always visible: each model, while it downloads, then what it does -->
       <div class="feature-status small text-muted mt-1" aria-live="polite">
         <div><i class="bi bi-feather me-1" aria-hidden="true"></i><span id="birdnetMainStatus" data-i18n="main_birdnet_loading">BirdNET: loading…</span></div>
-        <div><i class="bi bi-geo-alt me-1" aria-hidden="true"></i><span id="geoMainStatus" data-i18n="main_geo_queued">Geo filter: download queued</span></div>
+        <div><i class="bi bi-geo-alt me-1" aria-hidden="true"></i><span id="geoMainStatus" data-i18n="main_geo_waiting">Geo filter: waiting for location</span></div>
+        <div id="offlineReady" class="d-none"><i class="bi bi-cloud-check me-1" aria-hidden="true"></i><span data-i18n="main_offline_ready">Ready without a network</span></div>
         <div id="diarioBanner" class="diario-banner d-none"></div>
         <div id="testFileMain" class="d-none"><i class="bi bi-file-earmark-music me-1" aria-hidden="true"></i><span id="testFileMainText"></span></div>
       </div>

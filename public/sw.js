@@ -8,7 +8,7 @@
    1. CONFIGURATION & VERSIONING
    ========================================================================== */
 
-const APP_VERSION = "v1.17.2";   // Increment on app code changes
+const APP_VERSION = "v1.18.0";   // Increment on app code changes
 const ORT_VERSION = "1.30.0";    // onnxruntime-web, which runs the models (package.json)
 
 const APP_CACHE_NAME = `birdnet-app-${APP_VERSION}`;
@@ -141,6 +141,9 @@ self.addEventListener("fetch", (event) => {
   let rel = url.pathname.startsWith(scopePath)
     ? url.pathname.slice(scopePath.length)
     : url.pathname.replace(/^\/+/, "");
+  // AviSound: la pagina Ascolta è "./" nell'elenco. Senza questo aspettava la rete, che con il
+  // segnale debole può non rispondere mai
+  if (rel === "") rel = "./";
 
   // B. Core App Assets -> Stale-While-Revalidate
   if (CORE_URLS.includes(rel)) {

@@ -19,7 +19,8 @@
  *
  * The page (app.js, a classic script) uses it through window.BirdNETDetector.
  */
-import { fetchAsset, fetchJson, getManifest, isCached } from '../birdbox/model-store.js';
+import { fetchAsset, fetchJson, getManifest, isCached, modelsStored } from '../birdbox/model-store.js';
+import { CONFIG } from '../birdbox/config.js';
 import { OrtPool } from '../birdbox/ort-pool.js';
 import { StreamConverter } from '../birdbox/resample.js';
 import { v3, SR } from '../birdbox/v3-service.js';
@@ -184,6 +185,21 @@ class Detector {
   async sample() {
     const m = await getManifest();
     return { name: m.sample.file.path.split('/').pop(), data: await fetchAsset(m.sample.file) };
+  }
+
+  /**
+   * AviSound: true se sul telefono c'è tutto quello che serve per ascoltare senza rete:
+   * le pagine, i modelli e il motore che li fa girare (il service worker lo salva quando lo legge).
+   */
+  async offlineReady() {
+    try {
+      const engine = [CONFIG.ortModule, `${CONFIG.ortWasm}ort-wasm-simd-threaded.mjs`, `${CONFIG.ortWasm}ort-wasm-simd-threaded.wasm`];
+      const page = new URL(window.PATH_PREFIX || '/', location.href).href;
+      const saved = await Promise.all([page, ...engine].map(url => caches.match(url)));
+      return saved.every(Boolean) && await modelsStored();
+    } catch {
+      return false;   // memoria del browser bloccata (navigazione privata)
+    }
   }
 
   /** The models' manifest: names, versions, sources and sizes (the settings list them). */

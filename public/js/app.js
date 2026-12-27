@@ -382,6 +382,8 @@ function initDetector(isLive) {
         if (!isListening) updateStatus("status_ready");
         const btn = recordButtonEl();
         if (btn) btn.disabled = false;
+        renderGeoMain();
+        checkOfflineReady();
         refreshInterruptBanner();   // AviSound: il tasto Riprendi si attiva con i modelli pronti
       } else if (status.state === "error") {
         // AviSound: un avvio fallito (memoria piena, rete, telefono sotto sforzo) si riprova da solo
@@ -458,6 +460,24 @@ function downloadsFailed() {
 }
 
 let loadRetries = 0;
+
+/**
+ * AviSound: "Pronta senza rete" quando pagine, modelli e motore sono tutti sul telefono, e la
+ * richiesta di non cancellarli quando lo spazio è poco (iPhone la accetta per le app sulla Home).
+ * Alla prima apertura il service worker finisce di salvare dopo i modelli: si ricontrolla.
+ */
+async function checkOfflineReady(tries = 10) {
+  const line = document.getElementById("offlineReady");
+  if (!line) return;
+  if (await detector()?.offlineReady()) {
+    line.classList.remove("d-none");
+    let kept = false;
+    try { kept = await navigator.storage.persisted() || await navigator.storage.persist(); } catch { /* non supportato */ }
+    window.AviLog?.add("EVENTO", `Pronta senza rete (memoria protetta: ${kept ? "sì" : "no"})`);
+  } else if (tries > 1) {
+    setTimeout(() => checkOfflineReady(tries - 1), 3000);
+  }
+}
 
 /** AviSound: l'ultimo errore, con l'ora, per capire cosa è successo (Opzioni avanzate → Sviluppatore). */
 function noteError(msg) {
@@ -1606,8 +1626,11 @@ function updateGeoDisplay(key, coords) {
 /** The main page's geo line: the geomodel's download, then the filter's state. */
 function renderGeoMain() {
   // With a location, the filter is only active once the geomodel has scored it
-  const key = geoKey === "status_geo_acquired" && !geoApplied ? "main_geo_waiting" : GEO_MAIN_KEYS[geoKey];
-  if (key) setStatusLine(geoMainEl(), key, downloadText("geo"));
+  let key = geoKey === "status_geo_acquired" && !geoApplied ? "main_geo_found" : GEO_MAIN_KEYS[geoKey];
+  // AviSound: con i modelli pronti si può ascoltare anche mentre la posizione si cerca
+  if (key === "main_geo_waiting" && detectorReady) key = "main_geo_searching";
+  // AviSound: finché il geomodello è in coda, la riga dice a che punto è la posizione
+  if (key) setStatusLine(geoMainEl(), key, modelDownloads.geo === "queued" ? null : downloadText("geo"));
 }
 
 function getGeolocation() {
@@ -1653,7 +1676,8 @@ function getGeolocation() {
     {
       enableHighAccuracy: true,
       maximumAge: 15000,
-      timeout: 20000
+      // AviSound: senza rete il GPS può metterci molto più di 20 s. Esplora invece aspetta questa risposta
+      timeout: recordButtonEl() ? 60000 : 20000
     }
   );
 }
