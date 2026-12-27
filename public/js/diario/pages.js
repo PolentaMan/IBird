@@ -620,7 +620,7 @@
     if (!pts.length) { el.remove(); note.textContent = "Nessuna posizione salvata per questa specie (il GPS era spento o non ha risposto)."; return; }
     const map = L.map(el, { scrollWheelZoom: false });
     L.tileLayer(OSM.url, { maxZoom: 18, attribution: OSM.attribution }).addTo(map);
-    const markers = pts.map(o => L.circleMarker([o.lat, o.lon], { radius: 8, color: "#fff", weight: 2, fillColor: "#2f7d4f", fillOpacity: 0.95 })
+    const markers = pts.map(o => L.circleMarker([o.lat, o.lon], { radius: 8, color: "#fff", weight: 2, fillColor: "#fd870c", fillOpacity: 0.95 })
       .bindPopup(`${fmtShort.format(dayDate(o.day))}${sessions?.get(o.sessionId)?.place ? `<br>${esc(sessions.get(o.sessionId).place)}` : ""}<br>${pct(o.best)}`).addTo(map));
     const group = L.featureGroup(markers);
     if (pts.length === 1) map.setView([pts[0].lat, pts[0].lon], 14);
@@ -945,14 +945,14 @@
     };
     landPath();
     ctx.fill("evenodd");
-    // Probabilità: una cella per pixel, poi ingrandita e sfumata; verde più scuro dove è più alta
+    // Probabilità: una cella per pixel, poi ingrandita e sfumata; blu più scuro dove è più alta
     const off = document.createElement("canvas");
     off.width = lons.length; off.height = lats.length;
     const octx = off.getContext("2d"), img = octx.createImageData(off.width, off.height);
     for (let i = 0; i < values.length; i++) {
       const v = values[i];
       if (v < 0.02) continue;
-      img.data[i * 4] = 36; img.data[i * 4 + 1] = 120; img.data[i * 4 + 2] = 70;
+      img.data[i * 4] = 0; img.data[i * 4 + 1] = 89; img.data[i * 4 + 2] = 199;
       img.data[i * 4 + 3] = Math.round(255 * Math.min(0.9, 0.18 + (v / Math.max(max, 0.05)) * 0.72));
     }
     octx.putImageData(img, 0, 0);
@@ -971,7 +971,7 @@
     // I tuoi punti
     for (const [la, lo] of points) {
       ctx.beginPath(); ctx.arc(px(lo), py(la), 4, 0, Math.PI * 2);
-      ctx.fillStyle = "#e8743b"; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = "#fff"; ctx.stroke();
+      ctx.fillStyle = "#fd870c"; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = "#fff"; ctx.stroke();
     }
   }
 
