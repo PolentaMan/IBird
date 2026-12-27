@@ -5,10 +5,17 @@
   <title>{{ title or "AviSound" }}</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
+  <meta name="application-name" content="AviSound">
+  <meta name="apple-mobile-web-app-title" content="AviSound">
+  <meta property="og:site_name" content="AviSound">
+  <meta property="og:title" content="{{ title or "AviSound" }}">
 
   <script src="{{ '/js/diario/log.js' | url }}"></script>
   <link rel="manifest" href="{{ '/manifest.webmanifest' | url }}">
-  <link rel="icon" type="image/png" href="{{ '/favicon.png' | url }}">
+  {# ?v=: da cambiare quando cambiano le icone, anche in manifest.webmanifest e header.njk #}
+  <link rel="icon" href="{{ '/favicon.ico' | url }}?v=1.18.1" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ '/img/favicon-32.png' | url }}?v=1.18.1">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ '/img/apple-touch-icon.png' | url }}?v=1.18.1">
 
   <link rel="stylesheet" href="{{ '/vendor/bootstrap/bootstrap.min.css' | url }}">
   <link rel="stylesheet" href="{{ '/vendor/bootstrap-icons/bootstrap-icons.css' | url }}">

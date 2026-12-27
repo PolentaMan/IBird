@@ -1,5 +1,5 @@
 /**
- * Real Time PWA - Main Application Script
+ * AviSound - Main Application Script (from BirdNET-Team's Real Time PWA, MIT)
  * Handles audio capture, the BirdNET V3.0 detection (js/birdnet/, an ES module
  * the page loads, reached through window.BirdNETDetector), spectrogram
  * visualization, and UI rendering.

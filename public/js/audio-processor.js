@@ -1,5 +1,5 @@
 /**
- * Real Time PWA - Audio Processor Worklet
+ * AviSound - Audio Processor Worklet (from BirdNET-Team's Real Time PWA, MIT)
  * Replaces the deprecated ScriptProcessorNode.
  * Buffers audio frames and sends them to the main thread via MessagePort.
  */

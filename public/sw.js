@@ -8,7 +8,7 @@
    1. CONFIGURATION & VERSIONING
    ========================================================================== */
 
-const APP_VERSION = "v1.18.0";   // Increment on app code changes
+const APP_VERSION = "v1.18.1";   // Increment on app code changes
 const ORT_VERSION = "1.30.0";    // onnxruntime-web, which runs the models (package.json)
 
 const APP_CACHE_NAME = `birdnet-app-${APP_VERSION}`;
@@ -38,10 +38,13 @@ const CORE_URLS = [
   "diario/",
   "specie/",
   "dona/",
-  "favicon.png",
+  "favicon.ico",
   "manifest.webmanifest",
   "img/icon-192.png",
   "img/icon-512.png",
+  "img/icon-maskable-512.png",
+  "img/apple-touch-icon.png",
+  "img/favicon-32.png",
   "img/dummy.webp",
   "css/main.css",
   "vendor/bootstrap/bootstrap.min.css",
